@@ -240,6 +240,17 @@ function addSparkles(layer) {
   }
 }
 
+// toạ độ y của dây đèn phía trên tại vị trí x (để treo khung ảnh)
+export function topWireY(x) {
+  const w = x < 540 ? WIRES[0] : WIRES[1];
+  let best = w.a[1], bd = 1e9;
+  for (let i = 0; i <= 200; i++) {
+    const [px, py] = wirePoint(w.a, w.b, w.c, i / 200);
+    if (Math.abs(px - x) < bd) { bd = Math.abs(px - x); best = py; }
+  }
+  return best;
+}
+
 export function setupDecor() {
   drawDecorCanvas(document.getElementById('deco'));
   addLights(document.getElementById('lights'));

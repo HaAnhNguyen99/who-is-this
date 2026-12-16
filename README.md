@@ -2,6 +2,8 @@
 
 Giao diện Giáng sinh: tuyết rơi, cành thông, đèn nháy, quả châu, kẹo gậy, mũ Noel trên icon quà và avatar trong khung cảm ơn, pháo tuyết + sao khi lộ hết ảnh. Phần trang trí nằm trong `public/christmas.js`.
 
+Mỗi lượt cắt xong, ảnh pixel của người tặng bay lên và được kẹp vào dây đèn phía trên (tối đa 4 khung, ảnh mới nhất được giữ, ảnh cũ nhất rơi xuống).
+
 Người xem tặng quà, ảnh đại diện của họ hiện lên thành một khối pixel trên thớt. Con dao cắt dần từng lát cho tới khi lộ hết ảnh. Quà càng to thì ảnh càng nét.
 
 ## Cài đặt (làm một lần)
