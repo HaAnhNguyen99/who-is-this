@@ -147,16 +147,43 @@ app.post('/api/settings', (req, res) => {
 });
 
 app.get('/api/music', (req, res) => {
-  const files = fs.readdirSync(MUSIC_DIR).filter((f) => /\.(mp3|m4a|ogg|wav|aac)$/i.test(f));
+  const files = fs.readdirSync(MUSIC_DIR).filter((f) => /\.(mp3|m4a|ogg|wav|aac|flac)$/i.test(f));
   res.json(files);
 });
-app.post('/api/music', express.raw({ type: () => true, limit: '40mb' }), (req, res) => {
+// Tải nhạc lên: ghi thẳng xuống ổ đĩa trong lúc nhận (không giữ cả file trong bộ nhớ), tối đa 2 GB
+const MAX_MUSIC_BYTES = 2 * 1024 * 1024 * 1024;
+app.post('/api/music', (req, res) => {
   let name = decodeURIComponent(String(req.headers['x-filename'] || 'nhac.mp3'));
   name = path.basename(name).replace(/[^\p{L}\p{N}._ -]/gu, '_').slice(0, 100);
-  if (!/\.(mp3|m4a|ogg|wav|aac)$/i.test(name)) return res.status(400).json({ error: 'Chỉ nhận file mp3, m4a, ogg, wav, aac' });
-  if (!req.body || !req.body.length) return res.status(400).json({ error: 'File rỗng' });
-  fs.writeFileSync(path.join(MUSIC_DIR, name), req.body);
-  res.json({ ok: true, file: name });
+  if (!/\.(mp3|m4a|ogg|wav|aac|flac)$/i.test(name)) return res.status(400).json({ error: 'Chỉ nhận file mp3, m4a, ogg, wav, aac, flac' });
+  const size = Number(req.headers['content-length'] || 0);
+  if (size > MAX_MUSIC_BYTES) return res.status(413).json({ error: 'File quá lớn (tối đa 2 GB)' });
+  const finalPath = path.join(MUSIC_DIR, name);
+  const tmpPath = finalPath + '.uploading';
+  const out = fs.createWriteStream(tmpPath);
+  let received = 0, failed = false;
+  const fail = (code, msg) => {
+    if (failed) return;
+    failed = true;
+    out.destroy();
+    fs.rm(tmpPath, { force: true }, () => {});
+    if (!res.headersSent) res.status(code).json({ error: msg });
+  };
+  req.on('data', (chunk) => {
+    received += chunk.length;
+    if (received > MAX_MUSIC_BYTES) { req.unpipe(out); fail(413, 'File quá lớn (tối đa 2 GB)'); req.resume(); }
+  });
+  req.on('aborted', () => fail(400, 'Tải lên bị ngắt giữa chừng'));
+  out.on('error', (e) => fail(500, 'Không ghi được file: ' + e.message));
+  out.on('finish', () => {
+    if (failed) return;
+    if (!received) return fail(400, 'File rỗng');
+    fs.rename(tmpPath, finalPath, (e) => {
+      if (e) return fail(500, 'Không lưu được file: ' + e.message);
+      res.json({ ok: true, file: name, bytes: received });
+    });
+  });
+  req.pipe(out);
 });
 app.delete('/api/music/:file', (req, res) => {
   const f = path.join(MUSIC_DIR, path.basename(req.params.file));

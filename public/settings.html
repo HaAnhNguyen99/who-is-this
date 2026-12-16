@@ -5,10 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cài đặt – ĐÂY LÀ AI?</title>
 <style>
-  :root { --bg: #f4f6f5; --card: #fff; --ink: #1d2622; --muted: #66736d; --line: #dfe5e2; --brand: #ff7a1a; --ok: #1f9d55; --err: #d93636; }
+  :root {
+    color-scheme: dark;
+    --bg: #0e1412; --card: #171f1c; --ink: #e6ece9; --muted: #93a29b; --line: #2a3632; --field: #101815;
+    --btn: #1e2925; --btn-hover: #273530; --brand: #ff7a1a; --ok: #2fbf6c; --err: #ff6b6b;
+  }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-  header { background: #20513f; color: #fff; padding: 16px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header { background: #10291f; border-bottom: 1px solid var(--line); color: #fff; padding: 16px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   header h1 { font-size: 20px; margin: 0; }
   header .save { margin-left: auto; font-size: 13px; opacity: .85; }
   main { max-width: 980px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 16px; }
@@ -17,19 +21,20 @@
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   label.f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
   input[type=text], input[type=number], input[type=password], select {
-    font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); min-width: 0;
+    font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); min-width: 0;
   }
-  input:focus, select:focus { outline: 2px solid #ffb47a; border-color: var(--brand); }
+  input:focus, select:focus { outline: 2px solid rgba(255,122,26,.55); border-color: var(--brand); }
+  input::placeholder { color: #66746d; }
   button {
     font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
-    background: #fff; color: var(--ink); cursor: pointer;
+    background: var(--btn); color: var(--ink); cursor: pointer;
   }
-  button:hover { background: #f0f3f2; }
+  button:hover { background: var(--btn-hover); }
   button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
   button.primary:hover { background: #ec6b0f; }
   button.danger { color: var(--err); }
   .status { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: #aaa; flex: none; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #6b7772; flex: none; }
   .dot.connected { background: var(--ok); } .dot.connecting { background: #e0a400; } .dot.error { background: var(--err); }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 6px 6px; border-bottom: 1px solid var(--line); }
@@ -38,14 +43,20 @@
   td.emoji input { width: 56px; text-align: center; font-size: 20px; padding: 4px; }
   td.c { text-align: center; }
   .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
-  .link { font-family: ui-monospace, Consolas, monospace; background: #f0f3f2; padding: 6px 10px; border-radius: 6px; user-select: all; }
+  code { background: var(--field); padding: 1px 5px; border-radius: 4px; }
+  .link { font-family: ui-monospace, Consolas, monospace; background: var(--field); border: 1px solid var(--line); padding: 6px 10px; border-radius: 6px; user-select: all; }
   .log { max-height: 260px; overflow: auto; font-size: 14px; }
   .log div { padding: 4px 0; border-bottom: 1px dashed var(--line); }
-  .tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #eef; color: #335; margin-left: 6px; }
-  .tag.no { background: #fde8e8; color: #933; }
-  .tag.yes { background: #e3f6ea; color: #176b3a; }
+  .log b { color: #fff; }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #26304a; color: #b9c6ff; margin-left: 6px; }
+  .tag.no { background: #3d1f22; color: #ff9b9b; }
+  .tag.yes { background: #17392a; color: #7fe0a8; }
   details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
   input[type=range] { width: 200px; accent-color: var(--brand); }
+  input[type=checkbox] { accent-color: var(--brand); }
+  input[type=file] { color: var(--muted); }
+  input[type=file]::file-selector-button { font: inherit; font-weight: 600; padding: 7px 12px; margin-right: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--btn); color: var(--ink); cursor: pointer; }
+  input[type=file]::file-selector-button:hover { background: var(--btn-hover); }
   .scroll { overflow-x: auto; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .seg button { border: 0; border-radius: 0; padding: 10px 18px; }
@@ -135,10 +146,10 @@
       <label class="row" style="gap:8px">Âm lượng <input type="range" id="volume" min="0" max="1" step="0.01"> <span id="volText"></span></label>
     </div>
     <div class="row" style="margin-top:10px">
-      <input type="file" id="musicUpload" accept=".mp3,.m4a,.ogg,.wav,.aac,audio/*">
+      <input type="file" id="musicUpload" accept=".mp3,.m4a,.ogg,.wav,.aac,.flac,audio/*">
       <span id="upState" class="hint" style="margin:0"></span>
     </div>
-    <p class="hint">Nhạc phát trên màn hình game và lặp lại liên tục. Hãy dùng nhạc bạn có quyền sử dụng để tránh bị TikTok tắt tiếng.</p>
+    <p class="hint">Nhận file tới 2 GB; file lớn sẽ mất một lúc để tải lên. Cũng có thể chép file nhạc thẳng vào thư mục <code>data/music</code> trong thư mục game rồi tải lại trang này. Nhạc phát trên màn hình game và lặp lại liên tục. Hãy dùng nhạc bạn có quyền sử dụng để tránh bị TikTok tắt tiếng.</p>
     <div class="row" style="margin-top:16px">
       <label class="row" style="gap:6px"><input type="checkbox" id="sfxEnabled"> Tiếng dao cắt (cộc cộc)</label>
       <label class="row" style="gap:8px">Âm lượng <input type="range" id="sfxVolume" min="0" max="1" step="0.01"> <span id="sfxText"></span></label>
@@ -342,10 +353,22 @@ $('btnDelMusic').onclick = async () => {
 $('musicUpload').onchange = async () => {
   const file = $('musicUpload').files[0];
   if (!file) return;
-  $('upState').textContent = 'Đang tải lên…';
-  const r = await fetch('/api/music', { method: 'POST', headers: { 'x-filename': encodeURIComponent(file.name), 'Content-Type': 'application/octet-stream' }, body: file });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { $('upState').textContent = '⚠ ' + (j.error || 'Lỗi tải lên'); return; }
+  const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+  $('upState').textContent = `Đang tải lên… 0% (0 / ${mb(file.size)})`;
+  // XMLHttpRequest để hiện % tải lên (file lớn có thể mất một lúc)
+  const j = await new Promise((resolve) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', '/api/music');
+    x.setRequestHeader('x-filename', encodeURIComponent(file.name));
+    x.setRequestHeader('Content-Type', 'application/octet-stream');
+    x.upload.onprogress = (e) => {
+      if (e.lengthComputable) $('upState').textContent = `Đang tải lên… ${Math.floor((e.loaded / e.total) * 100)}% (${mb(e.loaded)} / ${mb(e.total)})`;
+    };
+    x.onload = () => { let b = {}; try { b = JSON.parse(x.responseText); } catch {} resolve({ ok: x.status < 300, ...b }); };
+    x.onerror = () => resolve({ ok: false, error: 'Mất kết nối tới server game' });
+    x.send(file);
+  });
+  if (!j.ok) { $('upState').textContent = '⚠ ' + (j.error || 'Lỗi tải lên'); return; }
   $('upState').textContent = '✓ Đã tải lên ' + j.file;
   $('musicUpload').value = '';
   await loadMusicList(j.file);
