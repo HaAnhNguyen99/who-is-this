@@ -103,6 +103,15 @@
       <label class="row" style="gap:6px"><input type="checkbox" id="otherEnabled"> Quà khác (không có trong danh sách) cũng được chơi, độ phân giải</label>
       <input type="number" id="otherRes" min="4" max="160" style="width:80px">
     </div>
+      <h3 style="font-size:15px;margin:22px 0 8px">Quà khác theo mức giá</h3>
+    <label class="row" style="gap:6px"><input type="checkbox" id="tiersEnabled"> Quà không có trong bảng trên vẫn được chơi, độ nét theo số xu của quà</label>
+    <div class="row" id="tiers" style="margin-top:10px"></div>
+    <p class="hint">Quà ở bảng trên được ưu tiên. Quà còn lại chọn độ nét theo mức giá TikTok gửi kèm. Quà dưới 5 xu không có trong bảng thì dùng mục "Quà khác" ở trên.</p>
+    <details style="margin-top:8px">
+      <summary id="catSummary">Danh sách quà tiếng Việt</summary>
+      <p class="hint">Nếu tên quà TikTok gửi về trùng với danh sách này, màn hình game hiện tên tiếng Việt tương ứng.</p>
+      <div id="catalog" class="log" style="max-height:320px;columns:2;column-gap:28px"></div>
+    </details>
   </section>
 
   <section>
@@ -187,6 +196,9 @@ function render() {
   $('gifts').innerHTML = S.gifts.map(giftRow).join('');
   $('otherEnabled').checked = S.otherGifts.enabled;
   $('otherRes').value = S.otherGifts.resolution;
+  $('tiersEnabled').checked = S.priceTiers.enabled;
+  $('tiers').innerHTML = S.priceTiers.tiers.map((t, i) => `<label class="f">${esc(t.label)} (${t.min}${t.max >= 1000000 ? '+' : '–' + t.max} xu)
+      <input type="number" data-tier="${i}" min="4" max="160" value="${t.resolution}" list="resList" style="width:150px"></label>`).join('');
   $('cutSeconds').value = S.cutSeconds;
   $('revealSeconds').value = S.revealSeconds;
   $('musicEnabled').checked = S.music.enabled;
@@ -197,8 +209,19 @@ function render() {
   $('sfxText').textContent = Math.round(S.sfx.volume * 100) + '%';
   renderTestGifts();
 }
+let CATALOG = [];
 function renderTestGifts() {
-  $('testGift').innerHTML = S.gifts.filter((g) => g.name).map((g) => `<option value="${esc(g.name)}">${esc(g.emoji)} ${esc(g.displayName || g.name)} (${g.resolution}×${g.resolution})</option>`).join('');
+  const keep = $('testGift').value;
+  $('testGift').innerHTML = '<optgroup label="Bảng quà">' +
+    S.gifts.filter((g) => g.name).map((g) => `<option value="${esc(g.name)}">${esc(g.emoji)} ${esc(g.displayName || g.name)} (${g.resolution}×${g.resolution})</option>`).join('') +
+    '</optgroup><optgroup label="Danh sách quà tiếng Việt">' +
+    CATALOG.map((c) => `<option value="${esc(c.name)}" data-coins="${c.coins}">${esc(c.name)} (${c.coins} xu)</option>`).join('') +
+    '</optgroup>';
+  if (keep) $('testGift').value = keep;
+}
+function renderCatalog() {
+  $('catSummary').textContent = `Danh sách quà tiếng Việt (${CATALOG.length} quà)`;
+  $('catalog').innerHTML = CATALOG.map((c) => `<div>${esc(c.name)} · <b>${c.coins} xu</b></div>`).join('');
 }
 
 async function loadMusicList(select) {
@@ -224,6 +247,10 @@ function collect() {
     };
   });
   S.otherGifts = { enabled: $('otherEnabled').checked, resolution: Number($('otherRes').value) || 16 };
+  S.priceTiers = {
+    enabled: $('tiersEnabled').checked,
+    tiers: S.priceTiers.tiers.map((t, i) => ({ ...t, resolution: Number($('tiers').querySelector(`[data-tier="${i}"]`).value) || t.resolution })),
+  };
   S.cutSeconds = Number($('cutSeconds').value) || 8;
   S.revealSeconds = Number($('revealSeconds').value) || 3;
   S.music = { enabled: $('musicEnabled').checked, file: $('musicFile').value, volume: Number($('volume').value) };
@@ -278,11 +305,11 @@ $('addGift').onclick = () => {
 async function post(url, body) {
   return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
 }
-async function testGift(name) {
+async function testGift(name, coins = 0) {
   await save();
-  post('/api/test-gift', { giftName: name, nickname: $('testName').value.trim() || undefined });
+  post('/api/test-gift', { giftName: name, coins, nickname: $('testName').value.trim() || undefined });
 }
-$('btnTest').onclick = () => testGift($('testGift').value);
+$('btnTest').onclick = () => testGift($('testGift').value, Number($('testGift').selectedOptions[0]?.dataset.coins) || 0);
 $('btnSkip').onclick = () => post('/api/control', { action: 'skip' });
 $('btnClear').onclick = () => { if (confirm('Xoá toàn bộ hàng chờ?')) post('/api/control', { action: 'clear' }); };
 $('btnConnect').onclick = async () => { await save(); post('/api/connect'); };
@@ -335,7 +362,7 @@ function renderLog(log) {
   $('log').innerHTML = log.map((g) => {
     const t = new Date(g.time).toLocaleTimeString('vi-VN');
     const tag = g.used ? '<span class="tag yes">vào hàng chờ</span>' : '<span class="tag no">không có trong danh sách</span>';
-    return `<div>${t} · <b>${esc(g.nickname)}</b> tặng <b>${esc(g.giftName)}</b>${g.displayName ? ' (' + esc(g.displayName) + ')' : ''}${g.count > 1 ? ' x' + g.count : ''}${g.test ? '<span class="tag">thử</span>' : ''}${tag}</div>`;
+    return `<div>${t} · <b>${esc(g.nickname)}</b> tặng <b>${esc(g.giftName)}</b>${g.displayName ? ' (' + esc(g.displayName) + ')' : ''}${g.coins ? ' · ' + g.coins + ' xu' : ''}${g.count > 1 ? ' x' + g.count : ''}${g.test ? '<span class="tag">thử</span>' : ''}${tag}</div>`;
   }).join('');
 }
 
@@ -352,7 +379,9 @@ function ws() {
 (async () => {
   const st = await (await fetch('/api/settings')).json();
   S = st.settings;
+  CATALOG = await (await fetch('/api/catalog')).json();
   render();
+  renderCatalog();
   await loadMusicList();
   setStatus(st.status);
   renderLog(st.giftLog);
