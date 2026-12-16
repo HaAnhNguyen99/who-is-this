@@ -1,0 +1,42 @@
+# Game TikTok LIVE "ĐÂY LÀ AI?"
+
+Người xem tặng quà, ảnh đại diện của họ hiện lên thành một khối pixel trên thớt. Con dao cắt dần từng lát cho tới khi lộ hết ảnh. Quà càng to thì ảnh càng nét.
+
+## Cài đặt (làm một lần)
+
+1. Cài **Node.js** bản LTS tại https://nodejs.org (bấm Next liên tục đến hết).
+2. Giải nén thư mục game ra máy, ví dụ `D:\game-ai-day`.
+
+## Mỗi lần LIVE
+
+1. Bấm đúp **start.bat**. Một cửa sổ đen sẽ mở ra (đừng tắt nó), kèm trang **Cài đặt** trên trình duyệt.
+   - Trên Mac hoặc Linux: mở Terminal trong thư mục game, chạy `npm install` (chỉ lần đầu) rồi `npm start`.
+2. Mở **TikTok LIVE Studio**, thêm nguồn **Link** (hoặc "Trang web"):
+   - Địa chỉ: `http://localhost:3000/`
+   - Kích thước: **1080 × 1920** (khung dọc).
+3. Bắt đầu phát LIVE.
+4. Ở trang Cài đặt, nhập **tên TikTok** của bạn (không cần @) rồi bấm **Kết nối**. Chấm xanh nghĩa là đã kết nối.
+
+## Trang Cài đặt (http://localhost:3000/settings.html)
+
+- **Quà và độ phân giải**: bật hoặc tắt từng quà, đổi biểu tượng, số xu hiển thị và độ phân giải (số pixel mỗi cạnh, tối đa 160). Có thể thêm quà mới. Tên quà phải khớp với tên TikTok gửi về; xem mục **Quà vừa nhận** để chép đúng tên.
+- **Quà khác**: nếu bật, quà không có trong danh sách vẫn được chơi với độ phân giải bạn chọn.
+- **Thời gian**: số giây cắt cho mỗi lượt (như nhau cho mọi quà) và số giây giữ ảnh sau khi lộ hết.
+- **Nhạc nền**: tải file MP3 lên, chọn bài, chỉnh âm lượng, bật hoặc tắt.
+- **Thử tặng**: giả lập một người tặng quà để xem trước, không cần đang LIVE.
+- **Bỏ qua lượt** và **Xoá hàng chờ**.
+
+Mọi thay đổi tự lưu và áp dụng ngay lên màn hình game.
+
+## Quy tắc
+
+- Mỗi lần tặng quà là một lượt. Một chuỗi combo (ví dụ Rose x10) chỉ tính **1 lượt**.
+- Các lượt xếp hàng theo thứ tự tặng, hiện ở dòng **TIẾP**.
+- Nếu không tải được avatar, game dùng một hình con vật ngẫu nhiên thay thế.
+
+## Lưu ý
+
+- Game đọc quà bằng thư viện không chính thức `tiktok-live-connector` (TikTok không có API chính thức cho việc này). Nếu hay bị lỗi kết nối, tạo API key miễn phí tại eulerstream.com rồi dán vào mục "Nâng cao" trong trang Cài đặt.
+- Nếu nhạc không phát trong LIVE Studio, bấm chuột vào màn hình game một lần. Có thể tắt nhạc ở màn hình game bằng địa chỉ `http://localhost:3000/?music=0`.
+- Xem thử khi chưa LIVE: `http://localhost:3000/?demo=1` sẽ tự tạo quà giả liên tục.
+- Chỉ dùng nhạc bạn có quyền sử dụng để tránh bị TikTok tắt tiếng.

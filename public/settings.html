@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cài đặt – ĐÂY LÀ AI?</title>
+<style>
+  :root { --bg: #f4f6f5; --card: #fff; --ink: #1d2622; --muted: #66736d; --line: #dfe5e2; --brand: #ff7a1a; --ok: #1f9d55; --err: #d93636; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  header { background: #20513f; color: #fff; padding: 16px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 20px; margin: 0; }
+  header .save { margin-left: auto; font-size: 13px; opacity: .85; }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  label.f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  input[type=text], input[type=number], input[type=password], select {
+    font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); min-width: 0;
+  }
+  input:focus, select:focus { outline: 2px solid #ffb47a; border-color: var(--brand); }
+  button {
+    font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: #fff; color: var(--ink); cursor: pointer;
+  }
+  button:hover { background: #f0f3f2; }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  button.primary:hover { background: #ec6b0f; }
+  button.danger { color: var(--err); }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #aaa; flex: none; }
+  .dot.connected { background: var(--ok); } .dot.connecting { background: #e0a400; } .dot.error { background: var(--err); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  td input[type=text], td input[type=number], td select { width: 100%; }
+  td.emoji input { width: 56px; text-align: center; font-size: 20px; padding: 4px; }
+  td.c { text-align: center; }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .link { font-family: ui-monospace, Consolas, monospace; background: #f0f3f2; padding: 6px 10px; border-radius: 6px; user-select: all; }
+  .log { max-height: 260px; overflow: auto; font-size: 14px; }
+  .log div { padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: #eef; color: #335; margin-left: 6px; }
+  .tag.no { background: #fde8e8; color: #933; }
+  .tag.yes { background: #e3f6ea; color: #176b3a; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  input[type=range] { width: 200px; accent-color: var(--brand); }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎮 ĐÂY LÀ AI? – Cài đặt</h1>
+  <span class="status"><span id="dot" class="dot"></span><span id="stText">…</span></span>
+  <span class="save" id="saveState"></span>
+</header>
+<main>
+  <section>
+    <h2>1. Kết nối TikTok LIVE</h2>
+    <div class="row">
+      <label class="f">Tên TikTok của bạn (username, không cần @)
+        <input type="text" id="username" placeholder="vd: tieumai123" style="width:260px"></label>
+      <button class="primary" id="btnConnect" style="align-self:end">Kết nối</button>
+      <button id="btnDisconnect" style="align-self:end">Ngắt</button>
+    </div>
+    <p class="hint">Bấm "Kết nối" sau khi bạn đã bắt đầu phát LIVE. Nếu chưa live, game sẽ tự thử lại.</p>
+    <details>
+      <summary>Nâng cao: API key Euler Stream (không bắt buộc)</summary>
+      <p class="hint">Thư viện kết nối dùng máy chủ ký của Euler Stream. Gói miễn phí giới hạn số lần kết nối. Nếu hay bị lỗi kết nối, tạo key miễn phí tại eulerstream.com rồi dán vào đây.</p>
+      <input type="password" id="apiKey" placeholder="API key" style="width:360px">
+    </details>
+  </section>
+
+  <section>
+    <h2>2. Quà và độ phân giải</h2>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Bật</th><th>Biểu tượng</th><th>Tên quà (đúng tên trên TikTok)</th><th>Số xu (hiển thị)</th><th>Độ phân giải (pixel mỗi cạnh)</th><th></th><th></th></tr></thead>
+      <tbody id="gifts"></tbody>
+    </table>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="addGift">+ Thêm quà</button>
+    </div>
+    <p class="hint">Độ phân giải càng cao thì ảnh càng nét. Ví dụ 32 nghĩa là ảnh 32×32 = 1.024 pixel. Tối đa 160. Tên quà phải khớp với tên TikTok gửi về (xem mục "Quà vừa nhận" bên dưới để chép đúng tên).</p>
+    <div class="row" style="margin-top:12px">
+      <label class="row" style="gap:6px"><input type="checkbox" id="otherEnabled"> Quà khác (không có trong danh sách) cũng được chơi, độ phân giải</label>
+      <input type="number" id="otherRes" min="4" max="160" style="width:80px">
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Thời gian</h2>
+    <div class="row">
+      <label class="f">Thời gian cắt mỗi lượt (giây)<input type="number" id="cutSeconds" min="2" max="60" step="0.5" style="width:120px"></label>
+      <label class="f">Giữ ảnh sau khi lộ hết (giây)<input type="number" id="revealSeconds" min="1" max="30" step="0.5" style="width:120px"></label>
+    </div>
+    <p class="hint">Mọi quà đều cắt trong cùng một khoảng thời gian. Mỗi combo (ví dụ Rose x10) tính là 1 lượt.</p>
+  </section>
+
+  <section>
+    <h2>4. Nhạc nền</h2>
+    <div class="row">
+      <label class="row" style="gap:6px"><input type="checkbox" id="musicEnabled"> Bật nhạc nền</label>
+      <select id="musicFile" style="min-width:260px"></select>
+      <button id="btnPreview">▶ Nghe thử</button>
+      <button class="danger" id="btnDelMusic">Xoá bài</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="row" style="gap:8px">Âm lượng <input type="range" id="volume" min="0" max="1" step="0.01"> <span id="volText"></span></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input type="file" id="musicUpload" accept=".mp3,.m4a,.ogg,.wav,.aac,audio/*">
+      <span id="upState" class="hint" style="margin:0"></span>
+    </div>
+    <p class="hint">Nhạc phát trên màn hình game và lặp lại liên tục. Hãy dùng nhạc bạn có quyền sử dụng để tránh bị TikTok tắt tiếng.</p>
+    <audio id="preview"></audio>
+  </section>
+
+  <section>
+    <h2>5. Điều khiển và thử game</h2>
+    <div class="row">
+      <label class="f">Thử tặng quà với tên người xem
+        <input type="text" id="testName" placeholder="vd: Mai Anh" style="width:200px"></label>
+      <select id="testGift" style="align-self:end"></select>
+      <button class="primary" id="btnTest" style="align-self:end">Thử tặng</button>
+      <button id="btnSkip" style="align-self:end">Bỏ qua lượt</button>
+      <button class="danger" id="btnClear" style="align-self:end">Xoá hàng chờ</button>
+    </div>
+    <p class="hint">Màn hình game (thêm vào TikTok LIVE Studio bằng nguồn "Link"/"Trang web", khung 1080×1920):</p>
+    <div class="row"><span class="link" id="gameLink"></span><a id="openGame" target="_blank"><button>Mở màn hình game</button></a></div>
+  </section>
+
+  <section>
+    <h2>Quà vừa nhận</h2>
+    <div class="log" id="log"><div class="hint">Chưa có quà nào.</div></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let S = null;
+let loaded = false;
+
+const RES_PRESETS = [8, 16, 24, 32, 48, 64, 96, 128, 160];
+
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function giftRow(g, i) {
+  return `<tr data-i="${i}">
+    <td class="c"><input type="checkbox" data-k="enabled" ${g.enabled ? 'checked' : ''}></td>
+    <td class="emoji"><input type="text" data-k="emoji" value="${esc(g.emoji)}"></td>
+    <td><input type="text" data-k="name" value="${esc(g.name)}" placeholder="vd: Rose"></td>
+    <td><input type="number" data-k="coins" min="0" value="${g.coins}"></td>
+    <td><input type="number" data-k="resolution" min="4" max="160" value="${g.resolution}" list="resList"></td>
+    <td><button data-act="test" title="Thử tặng quà này">Thử</button></td>
+    <td><button class="danger" data-act="del" title="Xoá">✕</button></td>
+  </tr>`;
+}
+
+function render() {
+  $('username').value = S.username;
+  $('apiKey').value = S.apiKey || '';
+  $('gifts').innerHTML = S.gifts.map(giftRow).join('');
+  $('otherEnabled').checked = S.otherGifts.enabled;
+  $('otherRes').value = S.otherGifts.resolution;
+  $('cutSeconds').value = S.cutSeconds;
+  $('revealSeconds').value = S.revealSeconds;
+  $('musicEnabled').checked = S.music.enabled;
+  $('volume').value = S.music.volume;
+  $('volText').textContent = Math.round(S.music.volume * 100) + '%';
+  renderTestGifts();
+}
+function renderTestGifts() {
+  $('testGift').innerHTML = S.gifts.filter((g) => g.name).map((g) => `<option value="${esc(g.name)}">${esc(g.emoji)} ${esc(g.name)} (${g.resolution}×${g.resolution})</option>`).join('');
+}
+
+async function loadMusicList(select) {
+  const files = await (await fetch('/api/music')).json();
+  $('musicFile').innerHTML = '<option value="">— Chưa chọn bài —</option>' +
+    files.map((f) => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+  $('musicFile').value = select ?? S.music.file;
+  if ($('musicFile').value !== (select ?? S.music.file)) $('musicFile').value = '';
+}
+
+function collect() {
+  S.username = $('username').value.trim().replace(/^@/, '');
+  S.apiKey = $('apiKey').value.trim();
+  S.gifts = [...$('gifts').querySelectorAll('tr')].map((tr) => {
+    const v = (k) => tr.querySelector(`[data-k="${k}"]`);
+    return {
+      enabled: v('enabled').checked,
+      emoji: v('emoji').value,
+      name: v('name').value.trim(),
+      coins: Number(v('coins').value) || 0,
+      resolution: Number(v('resolution').value) || 32,
+    };
+  });
+  S.otherGifts = { enabled: $('otherEnabled').checked, resolution: Number($('otherRes').value) || 16 };
+  S.cutSeconds = Number($('cutSeconds').value) || 8;
+  S.revealSeconds = Number($('revealSeconds').value) || 3;
+  S.music = { enabled: $('musicEnabled').checked, file: $('musicFile').value, volume: Number($('volume').value) };
+  $('volText').textContent = Math.round(S.music.volume * 100) + '%';
+}
+
+let saveTimer;
+function scheduleSave() {
+  if (!loaded) return;
+  collect();
+  renderTestGifts();
+  $('saveState').textContent = 'Đang lưu…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 400);
+}
+async function save() {
+  collect();
+  const r = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S) });
+  $('saveState').textContent = r.ok ? '✓ Đã lưu' : '⚠ Lưu lỗi';
+}
+
+document.addEventListener('input', (e) => { if (e.target.closest('main') && e.target.type !== 'file' && e.target.id !== 'testName') scheduleSave(); });
+document.addEventListener('change', (e) => { if (e.target.closest('main') && e.target.type !== 'file' && e.target.id !== 'testGift' && e.target.id !== 'testName') scheduleSave(); });
+
+$('gifts').addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const tr = btn.closest('tr');
+  if (btn.dataset.act === 'del') { tr.remove(); scheduleSave(); }
+  if (btn.dataset.act === 'test') testGift(tr.querySelector('[data-k="name"]').value);
+});
+$('addGift').onclick = () => {
+  collect();
+  S.gifts.push({ enabled: true, emoji: '🎁', name: '', coins: 1, resolution: 32 });
+  $('gifts').innerHTML = S.gifts.map(giftRow).join('');
+  $('gifts').querySelector('tr:last-child [data-k="name"]').focus();
+};
+
+async function post(url, body) {
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+}
+async function testGift(name) {
+  await save();
+  post('/api/test-gift', { giftName: name, nickname: $('testName').value.trim() || undefined });
+}
+$('btnTest').onclick = () => testGift($('testGift').value);
+$('btnSkip').onclick = () => post('/api/control', { action: 'skip' });
+$('btnClear').onclick = () => { if (confirm('Xoá toàn bộ hàng chờ?')) post('/api/control', { action: 'clear' }); };
+$('btnConnect').onclick = async () => { await save(); post('/api/connect'); };
+$('btnDisconnect').onclick = () => post('/api/disconnect');
+
+// Nhạc
+$('btnPreview').onclick = () => {
+  const a = $('preview');
+  if (!a.paused) { a.pause(); $('btnPreview').textContent = '▶ Nghe thử'; return; }
+  if (!$('musicFile').value) return alert('Hãy chọn hoặc tải lên một bài nhạc.');
+  a.src = '/music/' + encodeURIComponent($('musicFile').value);
+  a.volume = Number($('volume').value);
+  a.play();
+  $('btnPreview').textContent = '⏸ Dừng';
+};
+$('preview').onended = () => { $('btnPreview').textContent = '▶ Nghe thử'; };
+$('volume').addEventListener('input', () => { $('preview').volume = Number($('volume').value); });
+$('btnDelMusic').onclick = async () => {
+  const f = $('musicFile').value;
+  if (!f || !confirm(`Xoá bài "${f}"?`)) return;
+  await fetch('/api/music/' + encodeURIComponent(f), { method: 'DELETE' });
+  await loadMusicList('');
+  scheduleSave();
+};
+$('musicUpload').onchange = async () => {
+  const file = $('musicUpload').files[0];
+  if (!file) return;
+  $('upState').textContent = 'Đang tải lên…';
+  const r = await fetch('/api/music', { method: 'POST', headers: { 'x-filename': encodeURIComponent(file.name), 'Content-Type': 'application/octet-stream' }, body: file });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('upState').textContent = '⚠ ' + (j.error || 'Lỗi tải lên'); return; }
+  $('upState').textContent = '✓ Đã tải lên ' + j.file;
+  $('musicUpload').value = '';
+  await loadMusicList(j.file);
+  $('musicEnabled').checked = true;
+  scheduleSave();
+};
+
+function setStatus(st) {
+  $('dot').className = 'dot ' + st.state;
+  $('stText').textContent = st.text;
+}
+function renderLog(log) {
+  if (!log.length) return;
+  $('log').innerHTML = log.map((g) => {
+    const t = new Date(g.time).toLocaleTimeString('vi-VN');
+    const tag = g.used ? '<span class="tag yes">vào hàng chờ</span>' : '<span class="tag no">không có trong danh sách</span>';
+    return `<div>${t} · <b>${esc(g.nickname)}</b> tặng <b>${esc(g.giftName)}</b>${g.count > 1 ? ' x' + g.count : ''}${g.test ? '<span class="tag">thử</span>' : ''}${tag}</div>`;
+  }).join('');
+}
+
+function ws() {
+  const w = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  w.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'status') setStatus(m.status);
+    if (m.type === 'giftlog') renderLog(m.giftLog);
+  };
+  w.onclose = () => { setStatus({ state: 'error', text: 'Mất kết nối tới server game (đã tắt cửa sổ chạy game?)' }); setTimeout(ws, 2000); };
+}
+
+(async () => {
+  const st = await (await fetch('/api/settings')).json();
+  S = st.settings;
+  render();
+  await loadMusicList();
+  setStatus(st.status);
+  renderLog(st.giftLog);
+  const link = location.origin + '/';
+  $('gameLink').textContent = link;
+  $('openGame').href = link;
+  loaded = true;
+  ws();
+})();
+</script>
+<datalist id="resList"><option value="8"><option value="16"><option value="24"><option value="32"><option value="48"><option value="64"><option value="96"><option value="128"><option value="160"></datalist>
+</body>
+</html>
