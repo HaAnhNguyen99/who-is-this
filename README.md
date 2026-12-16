@@ -33,7 +33,7 @@ Người xem tặng quà, ảnh đại diện của họ hiện lên thành mộ
 - **Quà khác theo mức giá**: quà không có trong bảng quà vẫn được chơi, độ nét theo số xu: Tiền lẻ 5–99 xu (mặc định 64), Tiêu chuẩn 100–199 (96), Cao cấp 200–299 (128), VIP 300+ (160). Danh sách 95 quà tiếng Việt nằm trong `gift-catalog.js`; nếu tên quà TikTok gửi về trùng danh sách, màn hình game hiện tên tiếng Việt. Game kết nối TikTok bằng ngôn ngữ tiếng Việt để TikTok gửi tên quà tiếng Việt nếu hỗ trợ.
 - **Quà khác**: nếu bật, quà không có trong danh sách vẫn được chơi với độ phân giải bạn chọn.
 - **Thời gian**: số giây cắt cho mỗi lượt (như nhau cho mọi quà) và số giây giữ ảnh sau khi lộ hết.
-- **Nhạc nền**: tải file MP3 lên, chọn bài, chỉnh âm lượng, bật hoặc tắt.
+- **Nhạc nền**: tải file nhạc lên (tối đa 2 GB, có hiện % đang tải; hoặc chép thẳng file vào thư mục `data/music`), chọn bài, chỉnh âm lượng, bật hoặc tắt.
 - **Thử tặng**: giả lập một người tặng quà để xem trước, không cần đang LIVE.
 - **Bỏ qua lượt** và **Xoá hàng chờ**.
 
