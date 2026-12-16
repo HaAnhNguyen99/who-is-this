@@ -8,46 +8,95 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap&subset=vietnamese" rel="stylesheet">
 <style>
-  html, body { margin: 0; height: 100%; background: #173d30; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #0c2c1b; overflow: hidden; }
   body { font-family: 'Baloo 2', 'Arial Rounded MT Bold', 'Arial Black', sans-serif; color: #fff; }
   #stage {
     position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px;
-    transform-origin: center center; overflow: hidden; background: #2b6a52;
+    transform-origin: center center; overflow: hidden;
+    background:
+      radial-gradient(ellipse 70% 45% at 50% 38%, rgba(70,160,100,.45), transparent 70%),
+      radial-gradient(ellipse at 50% 50%, #236b43 0%, #18573a 50%, #0d3a24 100%);
   }
-  #gl, #fx { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+  #deco, #gl, #fx { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+  #deco { z-index: 0; }
+  #gl { z-index: 1; }
+  #lights, #sparkles { position: absolute; inset: 0; pointer-events: none; }
+  #lights { z-index: 2; }
+  #sparkles { z-index: 3; }
   #fx { pointer-events: none; z-index: 5; }
   .ui { position: absolute; left: 0; right: 0; text-align: center; z-index: 4; pointer-events: none; }
+
+  /* Đèn nháy */
+  .bulb {
+    position: absolute; width: 16px; height: 16px; margin: -4px 0 0 -8px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #fffbe6, #ffd36b 55%, #e89a1a);
+    box-shadow: 0 0 14px 6px rgba(255,205,110,.75), 0 0 34px 10px rgba(255,190,80,.35);
+    animation: twinkle 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { from { opacity: .35; transform: scale(.8); } to { opacity: 1; transform: scale(1.1); } }
+
+  /* Lấp lánh */
+  .sparkle {
+    position: absolute; color: #fff2b3; line-height: 1; transform: translate(-50%, -50%);
+    text-shadow: 0 0 10px #ffd257, 0 0 22px rgba(255,200,80,.7);
+    animation: sparkle 1.6s ease-in-out infinite;
+  }
+  @keyframes sparkle { 0%, 100% { opacity: .15; transform: translate(-50%,-50%) scale(.5) rotate(0); } 50% { opacity: 1; transform: translate(-50%,-50%) scale(1.15) rotate(20deg); } }
+
+  /* Tuyết đọng phía trên khung */
+  .snowcap::before {
+    content: ''; position: absolute; left: -6px; right: -6px; top: -16px; height: 34px; z-index: 2; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 34' preserveAspectRatio='none'%3E%3Cpath d='M2 18 Q0 4 16 5 L184 5 Q200 4 198 18 Q192 28 182 22 Q174 33 160 24 Q150 31 140 22 Q128 33 114 23 Q104 30 92 22 Q80 33 66 23 Q56 30 46 22 Q34 33 22 23 Q8 30 2 18Z' fill='%23dfe9f3'/%3E%3Cpath d='M2 15 Q0 2 16 3 L184 3 Q200 2 198 15 Q192 25 182 19 Q174 30 160 21 Q150 28 140 19 Q128 30 114 20 Q104 27 92 19 Q80 30 66 20 Q56 27 46 19 Q34 30 22 20 Q8 27 2 15Z' fill='white'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    filter: drop-shadow(0 2px 2px rgba(0,30,60,.25));
+  }
+
+  /* Chữ trắng viền đỏ sẫm */
   .outline {
     color: #fff; letter-spacing: 1px;
-    -webkit-text-stroke: 10px #1a1a1a; paint-order: stroke fill;
-    text-shadow: 0 8px 0 #1a1a1a;
+    -webkit-text-stroke: 10px #5c0e0e; paint-order: stroke fill;
+    text-shadow: 0 8px 0 #3a0707;
   }
-  #title { top: 120px; font-size: 104px; font-weight: 800; line-height: 1; transition: opacity .3s, transform .3s; }
+  /* Chữ vàng viền đỏ sẫm (viền nằm ở ::before) */
+  .gold { position: relative; isolation: isolate; display: inline-block; letter-spacing: 1px; }
+  .gold::after {
+    content: attr(data-t); position: absolute; inset: 0; z-index: 1;
+    background: linear-gradient(#fffbe0 0%, #ffe58a 35%, #f5b52a 70%, #d98a10 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .gold::before {
+    content: attr(data-t); position: absolute; inset: 0; z-index: 0;
+    color: #6b1010; -webkit-text-stroke: 14px #6b1010; text-shadow: 0 9px 0 #3a0707, 0 12px 18px rgba(0,0,0,.4);
+  }
+  .gold { color: transparent; }
+
+  #title { top: 120px; font-size: 100px; font-weight: 800; line-height: 1; transition: opacity .3s, transform .3s; }
   #pill {
-    top: 248px; left: 50%; right: auto; transform: translateX(-50%);
+    top: 252px; left: 50%; right: auto; transform: translateX(-50%);
     display: flex; align-items: center; gap: 14px; white-space: nowrap;
-    padding: 6px 34px 4px; border-radius: 60px; font-size: 40px; font-weight: 800;
-    background: linear-gradient(#ffb23f, #ff7a1a); border: 5px solid #ffe08a;
-    box-shadow: 0 6px 0 #a84a00, 0 10px 18px rgba(0,0,0,.35);
-    text-shadow: 0 3px 0 rgba(120,40,0,.6);
+    padding: 8px 40px 4px; border-radius: 60px; font-size: 40px; font-weight: 800;
+    background: linear-gradient(#ffd15a, #f5a623 55%, #e08a12); border: 5px solid #fff0b0;
+    box-shadow: 0 0 0 4px #8a4b08, 0 6px 0 4px #5a2f04, 0 14px 22px rgba(0,0,0,.4);
+    text-shadow: 0 3px 0 #8a4b08, 0 0 2px #8a4b08;
   }
   #pill img { width: 46px; height: 46px; object-fit: contain; }
   #pill .em { font-size: 42px; text-shadow: none; }
-  #counter { top: 1190px; }
-  #cuts { font-size: 40px; font-weight: 800; -webkit-text-stroke-width: 7px; text-shadow: 0 4px 0 #1a1a1a; }
-  #pixels { font-size: 110px; font-weight: 800; line-height: .95; margin-top: -4px; }
+  #counter { top: 1180px; }
+  #cuts { font-size: 48px; font-weight: 800; }
+  #cuts.gold::before { -webkit-text-stroke-width: 10px; text-shadow: 0 6px 0 #3a0707; }
+  #pixels { font-size: 124px; font-weight: 800; line-height: .95; margin-top: -2px; }
+  #counter .gold { display: block; width: max-content; margin: 0 auto; }
   #idleHint { font-size: 62px; font-weight: 800; line-height: 1.1; }
 
   /* Hàng chờ */
   #queue {
-    top: 1395px; display: flex; align-items: center; gap: 14px; padding: 0 22px;
+    top: 1388px; display: flex; align-items: center; gap: 14px; padding: 0 40px;
     justify-content: flex-start; height: 72px;
   }
   #queue .lbl { font-size: 38px; font-weight: 800; margin-right: 6px; }
   .chip {
     display: flex; align-items: center; gap: 8px; height: 62px; padding: 0 16px 0 6px; max-width: 262px;
-    background: rgba(20,30,25,.72); border-radius: 40px; font-size: 30px; font-weight: 700;
-    border: 3px solid rgba(255,255,255,.15);
+    background: rgba(90,14,18,.82); border-radius: 40px; font-size: 30px; font-weight: 700;
+    border: 3px solid #e7b64a;
   }
   .chip .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
   .chip .gi { font-size: 32px; width: 36px; height: 36px; object-fit: contain; }
@@ -60,28 +109,37 @@
   }
   .ava img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
+  /* Mũ Noel */
+  .hat { position: absolute; pointer-events: none; z-index: 3; }
+  .hat svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.35)); }
+
   /* Bảng quà */
   #giftPanel {
-    top: 1500px; display: grid; gap: 14px; padding: 0 22px;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    top: 1500px; display: grid; gap: 22px; padding: 30px 40px 0;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   }
   .gcard {
-    display: flex; align-items: center; gap: 10px; padding: 12px 10px; text-align: left;
-    background: linear-gradient(#5a3420, #3b2013); border-radius: 22px;
-    border: 4px solid #8a5a35; box-shadow: 0 6px 0 #22110a;
+    position: relative; padding: 70px 8px 16px; text-align: center; line-height: 1.1;
+    background: linear-gradient(#b3192a, #7d0d18 70%, #640a13); border-radius: 22px;
+    border: 5px solid #e7b64a;
+    box-shadow: inset 0 0 0 3px #7a4a0c, inset 0 0 24px rgba(0,0,0,.35), 0 8px 0 #3a0508, 0 14px 22px rgba(0,0,0,.35);
   }
-  .gcard .gic { width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 54px; }
-  .gcard .gic img { width: 64px; height: 64px; object-fit: contain; }
-  .gcard .gtx { line-height: 1.05; min-width: 0; }
-  .gcard .gn { font-size: 26px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gcard .gc { font-size: 26px; font-weight: 700; color: #ffd257; }
-  .gcard .gr { font-size: 30px; font-weight: 800; color: #9ff5c6; }
+  .gcard .gic {
+    position: absolute; left: 50%; top: -38px; transform: translateX(-50%); z-index: 3;
+    width: 104px; height: 104px; display: flex; align-items: center; justify-content: center; font-size: 86px;
+    filter: drop-shadow(0 6px 6px rgba(0,0,0,.45));
+  }
+  .gcard .gic img { width: 104px; height: 104px; object-fit: contain; }
+  .gcard .gic .hat { width: 68px; height: 62px; right: -22px; top: -26px; transform: rotate(18deg); }
+  .gcard .gn { font-size: 30px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 3px 0 #4a0408; }
+  .gcard .gc { font-size: 26px; font-weight: 800; color: #ffd257; }
+  .gcard .gr { font-size: 30px; font-weight: 800; color: #fff4d6; }
 
   /* Thông báo quà */
   #notes { position: absolute; left: 24px; top: 985px; z-index: 6; display: flex; flex-direction: column-reverse; gap: 12px; pointer-events: none; }
   .note {
     display: flex; align-items: center; gap: 12px; padding: 8px 24px 8px 8px; border-radius: 40px;
-    background: rgba(15,20,18,.82); font-size: 30px; font-weight: 700; max-width: 760px;
+    background: rgba(70,8,12,.88); border: 3px solid #e7b64a; font-size: 30px; font-weight: 700; max-width: 760px;
     animation: noteIn .35s ease-out; transition: opacity .5s, transform .5s;
   }
   .note b { color: #ffd257; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 380px; }
@@ -90,14 +148,17 @@
 
   /* Lời cảm ơn */
   #thanks {
-    position: absolute; top: 86px; left: 50%; z-index: 6; transform: translate(-50%, -20px) scale(.9); opacity: 0;
-    display: flex; align-items: center; gap: 20px; padding: 14px 40px 14px 16px; border-radius: 80px;
-    background: rgba(12,14,13,.9); border: 5px solid #ffd257; white-space: nowrap;
+    position: absolute; top: 96px; left: 50%; z-index: 6; transform: translate(-50%, -20px) scale(.9); opacity: 0;
+    display: flex; align-items: center; gap: 22px; padding: 14px 44px 14px 18px; border-radius: 30px;
+    background: linear-gradient(#174a2e, #0d2f1c); border: 5px solid #e7b64a;
+    box-shadow: inset 0 0 0 3px #7a4a0c, 0 12px 26px rgba(0,0,0,.45); white-space: nowrap;
     transition: opacity .35s, transform .35s cubic-bezier(.3,1.6,.5,1);
   }
   #thanks.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  #thAva { position: relative; display: block; flex: none; }
   #thanks .ava { width: 104px; height: 104px; font-size: 52px; border-width: 5px; }
-  #thanks .t1 { font-size: 50px; font-weight: 800; color: #ffd257; line-height: 1; max-width: 640px; overflow: hidden; text-overflow: ellipsis; }
+  #thAva .hat { width: 96px; height: 86px; left: -30px; top: -50px; transform: rotate(-22deg); }
+  #thanks .t1 { font-size: 50px; font-weight: 800; color: #ffd257; line-height: 1; max-width: 640px; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 3px 0 #3a0707; }
   #thanks .t2 { font-size: 34px; font-weight: 800; line-height: 1.1; }
   #thanks .t2 img { height: 40px; vertical-align: -8px; }
 
@@ -119,22 +180,25 @@
 </head>
 <body>
 <div id="stage">
+  <canvas id="deco" width="1080" height="1920"></canvas>
   <canvas id="gl"></canvas>
+  <div id="lights"></div>
+  <div id="sparkles"></div>
   <canvas id="fx" width="1080" height="1920"></canvas>
 
   <div id="title" class="ui outline">ĐÂY LÀ AI?</div>
-  <div id="pill" class="ui"><span class="em">🎁</span><span id="pillText">TẶNG QUÀ ĐỂ CHƠI</span></div>
+  <div id="pill" class="ui snowcap"><span class="em">🎁</span><span id="pillText">TẶNG QUÀ ĐỂ CHƠI</span></div>
 
   <div id="counter" class="ui">
-    <div id="cuts" class="outline">0 LÁT CẮT</div>
-    <div id="pixels" class="outline">1 PIXEL</div>
+    <div id="cuts" class="gold" data-t="0 LÁT CẮT">0 LÁT CẮT</div>
+    <div id="pixels" class="gold" data-t="1 PIXEL">1 PIXEL</div>
     <div id="idleHint" class="outline" style="display:none">Tặng quà để lộ<br>ảnh của bạn!</div>
   </div>
 
   <div id="queue" class="ui"></div>
   <div id="giftPanel" class="ui"></div>
   <div id="notes"></div>
-  <div id="thanks"><span id="thAva"></span><div><div id="thName" class="t1"></div><div id="thText" class="t2"></div></div></div>
+  <div id="thanks" class="snowcap"><span id="thAva"></span><div><div id="thName" class="t1"></div><div id="thText" class="t2"></div></div></div>
   <div id="musicHint">🔇 Bấm vào màn hình để bật nhạc</div>
   <div id="conn"></div>
 </div>
