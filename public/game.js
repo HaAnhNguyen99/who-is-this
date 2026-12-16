@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { setupDecor, drawSnowfall, burstXmas, drawBurst, HAT_SVG, goldText } from './christmas.js';
 
 const W = 1080, H = 1920;
 const $ = (id) => document.getElementById(id);
@@ -17,14 +18,14 @@ addEventListener('resize', fit);
 fit();
 
 // ---------------- Cảnh 3D ----------------
-const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(2, Math.max(1, devicePixelRatio)));
 renderer.setSize(W, H, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x2b6a52);
+scene.background = null; // nền Giáng sinh vẽ bằng CSS phía sau
 const camera = new THREE.PerspectiveCamera(30, W / H, 0.1, 200);
 camera.position.set(0, 46, 31);
 camera.lookAt(0, 0, 0.4);
@@ -40,26 +41,8 @@ sun.shadow.bias = -0.0008;
 sun.shadow.radius = 4;
 scene.add(sun);
 
-// Mặt bàn nỉ xanh
-function feltTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#2f735a';
-  g.fillRect(0, 0, 256, 256);
-  const id = g.getImageData(0, 0, 256, 256);
-  for (let i = 0; i < id.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 18;
-    id.data[i] += n; id.data[i + 1] += n; id.data[i + 2] += n;
-  }
-  g.putImageData(id, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(20, 20);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshLambertMaterial({ map: feltTexture() }));
+// Mặt bàn: chỉ hiện bóng đổ, nền xanh Giáng sinh nằm phía sau
+const table = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.32 }));
 table.rotation.x = -Math.PI / 2;
 table.position.y = -0.62;
 table.receiveShadow = true;
@@ -68,21 +51,52 @@ scene.add(table);
 // Thớt gỗ
 function woodTexture() {
   const c = document.createElement('canvas');
-  c.width = c.height = 512;
+  c.width = c.height = 1024;
   const g = c.getContext('2d');
-  g.fillStyle = '#ecdcb9';
-  g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 140; i++) {
-    g.strokeStyle = `rgba(160,120,70,${Math.random() * 0.12})`;
-    g.lineWidth = 1 + Math.random() * 3;
-    const y = Math.random() * 512;
+  const base = g.createLinearGradient(0, 0, 1024, 1024);
+  base.addColorStop(0, '#e2b57c');
+  base.addColorStop(1, '#c98f55');
+  g.fillStyle = base;
+  g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 260; i++) {
+    g.strokeStyle = `rgba(110,60,20,${Math.random() * 0.14})`;
+    g.lineWidth = 1 + Math.random() * 4;
+    const y = Math.random() * 1024;
     g.beginPath();
     g.moveTo(0, y);
-    g.bezierCurveTo(170, y + Math.random() * 16 - 8, 340, y + Math.random() * 16 - 8, 512, y);
+    g.bezierCurveTo(340, y + Math.random() * 30 - 15, 680, y + Math.random() * 30 - 15, 1024, y);
     g.stroke();
   }
+  // viền khắc
+  const frame = (inset, w, col) => {
+    g.strokeStyle = col;
+    g.lineWidth = w;
+    g.beginPath();
+    g.roundRect(inset, inset, 1024 - inset * 2, 1024 - inset * 2, 40);
+    g.stroke();
+  };
+  frame(34, 10, 'rgba(90,45,15,.45)');
+  frame(44, 3, 'rgba(255,230,190,.5)');
+  // hoa văn khắc hai bên
+  g.strokeStyle = 'rgba(90,45,15,.38)';
+  g.lineWidth = 4;
+  for (const x of [58, 966]) {
+    for (let k = 0; k < 4; k++) {
+      const y = 290 + k * 150, d = x < 512 ? 1 : -1;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.bezierCurveTo(x + 26 * d, y - 30, x + 30 * d, y + 30, x + 6 * d, y + 50);
+      g.moveTo(x + 4 * d, y + 20);
+      g.quadraticCurveTo(x + 22 * d, y + 12, x + 18 * d, y - 8);
+      g.stroke();
+    }
+  }
+  g.beginPath();
+  g.moveTo(330, 975); g.lineTo(694, 975);
+  g.stroke();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
   return t;
 }
 const board = new THREE.Mesh(new RoundedBoxGeometry(14, 0.6, 14, 4, 0.25), new THREE.MeshLambertMaterial({ map: woodTexture() }));
@@ -90,6 +104,46 @@ board.position.y = -0.3;
 board.receiveShadow = true;
 board.castShadow = true;
 scene.add(board);
+
+// Tuyết đọng và nhành ô rô ở 4 góc thớt
+function addBoardDecor() {
+  const snowMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x2a3440 });
+  const leafMat = new THREE.MeshLambertMaterial({ color: 0x1f6b32 });
+  const berryMat = new THREE.MeshPhongMaterial({ color: 0xd8162a, shininess: 90 });
+  const leafGeo = new THREE.SphereGeometry(0.5, 12, 8);
+  const berryGeo = new THREE.SphereGeometry(0.17, 14, 10);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      // ụ tuyết trên góc thớt
+      for (let i = 0; i < 4; i++) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.55 + Math.random() * 0.2, 14, 10), snowMat);
+        const along = i * 0.55;
+        m.position.set(sx * (6.75 - (i % 2 ? along : 0)), 0.02, sz * (6.75 - (i % 2 ? 0 : along)));
+        m.scale.set(1.1, 0.42, 1.1);
+        m.castShadow = true;
+        scene.add(m);
+      }
+      // nhành ô rô
+      const hx = sx * 6.15, hz = sz * 6.15;
+      for (let i = 0; i < 3; i++) {
+        const leaf = new THREE.Mesh(leafGeo, leafMat);
+        const a = (i / 3) * Math.PI * 2 + (sx * sz > 0 ? 0.4 : 1.2);
+        leaf.position.set(hx + Math.cos(a) * 0.42, 0.06, hz + Math.sin(a) * 0.42);
+        leaf.scale.set(1.0, 0.16, 0.42);
+        leaf.rotation.y = -a;
+        leaf.castShadow = true;
+        scene.add(leaf);
+      }
+      for (let i = 0; i < 3; i++) {
+        const b = new THREE.Mesh(berryGeo, berryMat);
+        b.position.set(hx + (i - 1) * 0.2, 0.2 + (i === 1 ? 0.08 : 0), hz + (i === 1 ? -0.14 : 0.06));
+        b.castShadow = true;
+        scene.add(b);
+      }
+    }
+  }
+}
+addBoardDecor();
 
 // ---------------- Khối pixel ----------------
 const S = 10;          // cạnh khối
@@ -305,6 +359,24 @@ function cutSequence(N) {
 const block = new PixelBlock();
 
 // ---------------- Con dao ----------------
+function candyTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff6f0';
+  g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#d8162a';
+  for (let i = -256; i < 512; i += 64) {
+    g.beginPath();
+    g.moveTo(i, 0); g.lineTo(i + 30, 0); g.lineTo(i + 30 + 256, 256); g.lineTo(i + 256, 256);
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1, 3);
+  return t;
+}
 function makeKnife() {
   const g = new THREE.Group();
   const L = 12.2, HB = 1.9;
@@ -323,18 +395,22 @@ function makeKnife() {
   ring.rotation.z = Math.PI / 2;
   ring.position.set(-0.17, HB * 0.55, 0);
   g.add(ring);
-  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 3.4, 6, 16), new THREE.MeshPhongMaterial({ color: 0x2457d6, shininess: 60 }));
+  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 3.4, 6, 16), new THREE.MeshPhongMaterial({ map: candyTexture(), shininess: 70 }));
   handle.rotation.z = Math.PI / 2;
   handle.position.set(-2.2, HB * 0.55, 0);
   handle.castShadow = true;
   g.add(handle);
+  const cap = ring.clone();
+  cap.scale.set(0.8, 0.6, 0.8);
+  cap.position.set(-4.3, HB * 0.55, 0);
+  g.add(cap);
   scene.add(g);
   return g;
 }
 const knife = makeKnife();
 const knifeState = { x: 7.8, y: 0.0, z: 6.5, rot: Math.PI / 2, tx: 7.8, ty: 0.0, tz: 6.5, trot: Math.PI / 2 };
 function knifeRest() {
-  Object.assign(knifeState, { tx: block.mesh ? block.halfSize('x') + 1.6 : 7.8, ty: 0, tz: 6.6, trot: Math.PI / 2 });
+  Object.assign(knifeState, { tx: block.mesh ? block.halfSize('x') + 1.6 : 7.8, ty: 0, tz: 3.6, trot: Math.PI / 2 });
 }
 function updateKnife(dt, fast) {
   const k = 1 - Math.exp(-dt * (fast ? 40 : 10));
@@ -376,7 +452,7 @@ function questionArt() {
   const g = c.getContext('2d');
   g.fillStyle = '#f4efe4';
   g.fillRect(0, 0, 128, 128);
-  g.fillStyle = '#ff8a1f';
+  g.fillStyle = '#d8162a';
   g.font = '900 120px "Arial Black", sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -446,11 +522,11 @@ function avatarHtml(t, cls = 'ava') {
 function renderGiftPanel() {
   const gifts = settings.gifts.filter((g) => g.enabled && g.name);
   $('giftPanel').innerHTML = gifts.map((g) => `
-    <div class="gcard">
-      <div class="gic">${giftIconHtml(g)}</div>
-      <div class="gtx"><div class="gn">${escapeHtml(g.name)}</div>
+    <div class="gcard snowcap">
+      <div class="gic">${giftIconHtml(g)}<span class="hat">${HAT_SVG}</span></div>
+      <div class="gn">${escapeHtml(g.name)}</div>
       <div class="gc">${fmt(g.coins)} xu</div>
-      <div class="gr">${g.resolution}×${g.resolution}</div></div>
+      <div class="gr">${g.resolution}×${g.resolution}</div>
     </div>`).join('');
 }
 
@@ -475,8 +551,8 @@ function setCounter(idle) {
   $('cuts').style.display = idle ? 'none' : '';
   $('pixels').style.display = idle ? 'none' : '';
   if (!idle) {
-    $('cuts').textContent = `${fmt(block.cutCount)} LÁT CẮT`;
-    $('pixels').textContent = `${fmt(block.pixelCount())} PIXEL`;
+    goldText($('cuts'), `${fmt(block.cutCount)} LÁT CẮT`);
+    goldText($('pixels'), `${fmt(block.pixelCount())} PIXEL`);
   }
 }
 
@@ -491,7 +567,7 @@ function addNote(turn) {
 }
 
 function showThanks(turn) {
-  $('thAva').innerHTML = avatarHtml(turn);
+  $('thAva').innerHTML = avatarHtml(turn) + `<span class="hat">${HAT_SVG}</span>`;
   $('thName').textContent = '@' + (turn.uniqueId || turn.nickname);
   $('thText').innerHTML = `CẢM ƠN BẠN ĐÃ TẶNG ${escapeHtml(turn.giftName.toUpperCase())}! ${giftIconHtml(turn)}`;
   $('thanks').classList.add('show');
@@ -517,41 +593,13 @@ function giftRain(turn) {
   }
 }
 
-// Pháo giấy
+// Pháo tuyết + sao (vẽ trong christmas.js)
 const fx = $('fx').getContext('2d');
-let confetti = [];
-function burst() {
-  const colors = ['#ff4d6d', '#ffd257', '#4dd2ff', '#7cff7a', '#c77dff', '#ff8a1f', '#ffffff'];
-  for (let i = 0; i < 180; i++) {
-    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
-    const v = 900 + Math.random() * 1300;
-    confetti.push({
-      x: 540 + (Math.random() - 0.5) * 300, y: 900,
-      vx: Math.cos(a) * v * 0.7, vy: Math.sin(a) * v,
-      r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 14,
-      w: 12 + Math.random() * 12, h: 7 + Math.random() * 8,
-      c: colors[(Math.random() * colors.length) | 0], life: 3 + Math.random(),
-    });
-  }
-}
+function burst() { burstXmas(540, 900); }
 function drawConfetti(dt) {
   fx.clearRect(0, 0, W, H);
-  confetti = confetti.filter((p) => (p.life -= dt) > 0 && p.y < H + 50);
-  for (const p of confetti) {
-    p.vy += 2200 * dt;
-    p.vx *= 1 - 1.5 * dt;
-    p.vy *= 1 - 1.2 * dt;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.r += p.vr * dt;
-    fx.save();
-    fx.translate(p.x, p.y);
-    fx.rotate(p.r);
-    fx.globalAlpha = Math.min(1, p.life);
-    fx.fillStyle = p.c;
-    fx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 1.3)));
-    fx.restore();
-  }
+  drawSnowfall(fx, dt);
+  drawBurst(fx, dt);
 }
 
 // ---------------- Hàng chờ & lượt chơi ----------------
@@ -749,6 +797,7 @@ if (params.get('demo')) {
   }, 4000);
 }
 
+setupDecor();
 renderQueue();
 showIdle().then(() => {
   if (queue.length) setState('outro');
