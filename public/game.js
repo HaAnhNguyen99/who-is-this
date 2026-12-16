@@ -525,6 +525,8 @@ const fmt = (n) => n.toLocaleString('vi-VN');
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+// tên quà hiển thị (tiếng Việt); giftName/name giữ tên TikTok để khớp quà
+const giftLabel = (t) => t.displayName || t.giftName || t.name || '';
 function giftIconUrl(turnOrGift) {
   const name = (turnOrGift.giftName || turnOrGift.name || '').toLowerCase();
   return turnOrGift.giftIcon || settings.giftIcons?.[name] || '';
@@ -545,7 +547,7 @@ function renderGiftPanel() {
   $('giftPanel').innerHTML = gifts.map((g) => `
     <div class="gcard snowcap">
       <div class="gic">${giftIconHtml(g)}<span class="hat">${HAT_SVG}</span></div>
-      <div class="gn">${escapeHtml(g.name)}</div>
+      <div class="gn">${escapeHtml(giftLabel(g))}</div>
       <div class="gc">${fmt(g.coins)} xu</div>
       <div class="gr">${g.resolution}×${g.resolution}</div>
     </div>`).join('');
@@ -564,7 +566,7 @@ function setPill(turn) {
   if (!turn) {
     $('pill').innerHTML = `<span class="em">🎁</span><span>TẶNG QUÀ ĐỂ CHƠI</span>`;
   } else {
-    $('pill').innerHTML = `${giftIconHtml(turn, 'em')}<span>${escapeHtml(turn.giftName.toUpperCase())} · ${turn.resolution}×${turn.resolution}</span>`;
+    $('pill').innerHTML = `${giftIconHtml(turn, 'em')}<span>${escapeHtml(giftLabel(turn).toUpperCase())} · ${turn.resolution}×${turn.resolution}</span>`;
   }
 }
 function setCounter(idle) {
@@ -580,7 +582,7 @@ function setCounter(idle) {
 function addNote(turn) {
   const el = document.createElement('div');
   el.className = 'note';
-  el.innerHTML = `${avatarHtml(turn)}<b>${escapeHtml(turn.nickname)}</b><span>đã tặng ${escapeHtml(turn.giftName)}${turn.count > 1 ? ' x' + turn.count : ''}!</span>`;
+  el.innerHTML = `${avatarHtml(turn)}<b>${escapeHtml(turn.nickname)}</b><span>đã tặng ${escapeHtml(giftLabel(turn))}${turn.count > 1 ? ' x' + turn.count : ''}!</span>`;
   const notes = $('notes');
   notes.prepend(el);
   while (notes.children.length > 3) notes.lastChild.remove();
@@ -590,7 +592,7 @@ function addNote(turn) {
 function showThanks(turn) {
   $('thAva').innerHTML = avatarHtml(turn) + `<span class="hat">${HAT_SVG}</span>`;
   $('thName').textContent = '@' + (turn.uniqueId || turn.nickname);
-  $('thText').innerHTML = `CẢM ƠN BẠN ĐÃ TẶNG ${escapeHtml(turn.giftName.toUpperCase())}! ${giftIconHtml(turn)}`;
+  $('thText').innerHTML = `CẢM ƠN BẠN ĐÃ TẶNG ${escapeHtml(giftLabel(turn).toUpperCase())}! ${giftIconHtml(turn)}`;
   $('thanks').classList.add('show');
   $('title').style.opacity = 0;
 }
@@ -882,7 +884,7 @@ if (params.get('demo')) {
     if (!gifts.length || queue.length > 4) return;
     const g = gifts[(Math.random() * gifts.length) | 0];
     const n = names[(Math.random() * names.length) | 0];
-    onTurn({ id: String(Math.random()), uniqueId: n, nickname: n, avatar: '', giftName: g.name, emoji: g.emoji, giftIcon: '', count: 1, resolution: g.resolution });
+    onTurn({ id: String(Math.random()), uniqueId: n, nickname: n, avatar: '', giftName: g.name, displayName: g.displayName, emoji: g.emoji, giftIcon: '', count: 1, resolution: g.resolution });
   }, 4000);
 }
 

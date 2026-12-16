@@ -21,12 +21,29 @@ const DEFAULT_SETTINGS = {
   revealSeconds: 3,
   otherGifts: { enabled: false, resolution: 16 },
   gifts: [
-    { name: 'Rose', emoji: '🌹', coins: 1, resolution: 32, enabled: true },
-    { name: 'Finger Heart', emoji: '🫰', coins: 5, resolution: 64, enabled: true },
-    { name: 'Doughnut', emoji: '🍩', coins: 30, resolution: 96, enabled: true },
-    { name: 'Hand Heart', emoji: '🫶', coins: 100, resolution: 128, enabled: true },
+    { name: 'Rose', displayName: 'Hoa hồng', emoji: '🌹', coins: 1, resolution: 32, enabled: true },
+    { name: 'Finger Heart', displayName: 'Bắn tim', emoji: '🫰', coins: 5, resolution: 64, enabled: true },
+    { name: 'Doughnut', displayName: 'Bánh donut', emoji: '🍩', coins: 30, resolution: 96, enabled: true },
+    { name: 'Hand Heart', displayName: 'Tim bằng tay', emoji: '🫶', coins: 100, resolution: 128, enabled: true },
   ],
   music: { enabled: true, file: '', volume: 0.4 },
+};
+
+// Tên tiếng Việt mặc định cho các quà phổ biến (dùng khi chưa đặt tên hiển thị)
+const VI_NAMES = {
+  'rose': 'Hoa hồng',
+  'finger heart': 'Bắn tim',
+  'doughnut': 'Bánh donut',
+  'hand heart': 'Tim bằng tay',
+  'tiktok': 'TikTok',
+  'heart me': 'Thả tim',
+  'perfume': 'Nước hoa',
+  'ice cream cone': 'Kem ốc quế',
+  'cap': 'Mũ lưỡi trai',
+  'sunglasses': 'Kính râm',
+  'galaxy': 'Dải ngân hà',
+  'lion': 'Sư tử',
+  'universe': 'Vũ trụ',
 };
 
 function clampInt(v, min, max, def) {
@@ -53,6 +70,7 @@ function sanitizeSettings(s) {
     },
     gifts: gifts.slice(0, 30).map((g) => ({
       name: String(g?.name ?? '').trim().slice(0, 60),
+      displayName: String(g?.displayName ?? VI_NAMES[String(g?.name ?? '').trim().toLowerCase()] ?? '').trim().slice(0, 60),
       emoji: String(g?.emoji ?? '🎁').slice(0, 8),
       coins: clampInt(g?.coins, 0, 1000000, 1),
       resolution: clampInt(g?.resolution, 4, 160, 32),
@@ -203,6 +221,7 @@ function handleGift(g) {
     time: Date.now(),
     nickname: g.nickname,
     giftName: g.giftName,
+    displayName: cfg?.displayName || '',
     count: g.count,
     used: resolution !== null,
     test: !!g.test,
@@ -219,6 +238,7 @@ function handleGift(g) {
       nickname: g.nickname || g.uniqueId,
       avatar: g.avatar ? '/img?u=' + encodeURIComponent(g.avatar) : '',
       giftName: cfg ? cfg.name : g.giftName,
+      displayName: (cfg && cfg.displayName) || VI_NAMES[g.giftName.trim().toLowerCase()] || g.giftName,
       emoji: cfg ? cfg.emoji : '🎁',
       giftIcon: g.giftIcon ? '/img?u=' + encodeURIComponent(g.giftIcon) : '',
       count: g.count,

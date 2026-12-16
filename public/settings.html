@@ -76,14 +76,14 @@
     <h2>2. Quà và độ phân giải</h2>
     <div class="scroll">
     <table>
-      <thead><tr><th>Bật</th><th>Biểu tượng</th><th>Tên quà (đúng tên trên TikTok)</th><th>Số xu (hiển thị)</th><th>Độ phân giải (pixel mỗi cạnh)</th><th></th><th></th></tr></thead>
+      <thead><tr><th>Bật</th><th>Biểu tượng</th><th>Tên hiển thị (tiếng Việt)</th><th>Tên quà TikTok (tiếng Anh, để khớp quà)</th><th>Số xu (hiển thị)</th><th>Độ phân giải (pixel mỗi cạnh)</th><th></th><th></th></tr></thead>
       <tbody id="gifts"></tbody>
     </table>
     </div>
     <div class="row" style="margin-top:10px">
       <button id="addGift">+ Thêm quà</button>
     </div>
-    <p class="hint">Độ phân giải càng cao thì ảnh càng nét. Ví dụ 32 nghĩa là ảnh 32×32 = 1.024 pixel. Tối đa 160. Tên quà phải khớp với tên TikTok gửi về (xem mục "Quà vừa nhận" bên dưới để chép đúng tên).</p>
+    <p class="hint">Độ phân giải càng cao thì ảnh càng nét. Ví dụ 32 nghĩa là ảnh 32×32 = 1.024 pixel. Tối đa 160. Tên hiển thị là tên tiếng Việt hiện trên màn hình game. Tên quà TikTok phải khớp với tên tiếng Anh TikTok gửi về (xem mục "Quà vừa nhận" bên dưới để chép đúng tên).</p>
     <div class="row" style="margin-top:12px">
       <label class="row" style="gap:6px"><input type="checkbox" id="otherEnabled"> Quà khác (không có trong danh sách) cũng được chơi, độ phân giải</label>
       <input type="number" id="otherRes" min="4" max="160" style="width:80px">
@@ -151,6 +151,7 @@ function giftRow(g, i) {
   return `<tr data-i="${i}">
     <td class="c"><input type="checkbox" data-k="enabled" ${g.enabled ? 'checked' : ''}></td>
     <td class="emoji"><input type="text" data-k="emoji" value="${esc(g.emoji)}"></td>
+    <td><input type="text" data-k="displayName" value="${esc(g.displayName || '')}" placeholder="vd: Hoa hồng"></td>
     <td><input type="text" data-k="name" value="${esc(g.name)}" placeholder="vd: Rose"></td>
     <td><input type="number" data-k="coins" min="0" value="${g.coins}"></td>
     <td><input type="number" data-k="resolution" min="4" max="160" value="${g.resolution}" list="resList"></td>
@@ -173,7 +174,7 @@ function render() {
   renderTestGifts();
 }
 function renderTestGifts() {
-  $('testGift').innerHTML = S.gifts.filter((g) => g.name).map((g) => `<option value="${esc(g.name)}">${esc(g.emoji)} ${esc(g.name)} (${g.resolution}×${g.resolution})</option>`).join('');
+  $('testGift').innerHTML = S.gifts.filter((g) => g.name).map((g) => `<option value="${esc(g.name)}">${esc(g.emoji)} ${esc(g.displayName || g.name)} (${g.resolution}×${g.resolution})</option>`).join('');
 }
 
 async function loadMusicList(select) {
@@ -193,6 +194,7 @@ function collect() {
       enabled: v('enabled').checked,
       emoji: v('emoji').value,
       name: v('name').value.trim(),
+      displayName: v('displayName').value.trim(),
       coins: Number(v('coins').value) || 0,
       resolution: Number(v('resolution').value) || 32,
     };
@@ -231,9 +233,9 @@ $('gifts').addEventListener('click', (e) => {
 });
 $('addGift').onclick = () => {
   collect();
-  S.gifts.push({ enabled: true, emoji: '🎁', name: '', coins: 1, resolution: 32 });
+  S.gifts.push({ enabled: true, emoji: '🎁', name: '', displayName: '', coins: 1, resolution: 32 });
   $('gifts').innerHTML = S.gifts.map(giftRow).join('');
-  $('gifts').querySelector('tr:last-child [data-k="name"]').focus();
+  $('gifts').querySelector('tr:last-child [data-k="displayName"]').focus();
 };
 
 async function post(url, body) {
@@ -291,7 +293,7 @@ function renderLog(log) {
   $('log').innerHTML = log.map((g) => {
     const t = new Date(g.time).toLocaleTimeString('vi-VN');
     const tag = g.used ? '<span class="tag yes">vào hàng chờ</span>' : '<span class="tag no">không có trong danh sách</span>';
-    return `<div>${t} · <b>${esc(g.nickname)}</b> tặng <b>${esc(g.giftName)}</b>${g.count > 1 ? ' x' + g.count : ''}${g.test ? '<span class="tag">thử</span>' : ''}${tag}</div>`;
+    return `<div>${t} · <b>${esc(g.nickname)}</b> tặng <b>${esc(g.giftName)}</b>${g.displayName ? ' (' + esc(g.displayName) + ')' : ''}${g.count > 1 ? ' x' + g.count : ''}${g.test ? '<span class="tag">thử</span>' : ''}${tag}</div>`;
   }).join('');
 }
 
