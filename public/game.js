@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { setupDecor, drawSnowfall, burstXmas, drawBurst, HAT_SVG, goldText } from './christmas.js';
+import { setupDecor, drawSnowfall, burstXmas, drawBurst, HAT_SVG, goldText, topWireY } from './christmas.js';
 
 const W = 1080, H = 1920;
 const $ = (id) => document.getElementById(id);
@@ -359,67 +359,88 @@ function cutSequence(N) {
 const block = new PixelBlock();
 
 // ---------------- Con dao ----------------
-function candyTexture() {
+function bladeTexture() {
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = 1024; c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#fff6f0';
-  g.fillRect(0, 0, 256, 256);
-  g.fillStyle = '#d8162a';
-  for (let i = -256; i < 512; i += 64) {
-    g.beginPath();
-    g.moveTo(i, 0); g.lineTo(i + 30, 0); g.lineTo(i + 30 + 256, 256); g.lineTo(i + 256, 256);
-    g.fill();
-  }
+  const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#f1f3f5');
+  gr.addColorStop(0.55, '#cfd4d8');
+  gr.addColorStop(0.78, '#b9bfc4');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 1024, 256);
+  // dải mài sáng sát lưỡi (canvas lật dọc so với UV: y=0 trên canvas là sống dao)
+  g.fillStyle = '#eef1f3';
+  g.fillRect(0, 205, 1024, 51);
+  g.fillStyle = '#8f969c';
+  g.fillRect(0, 200, 1024, 5);
+  // vệt bóng trắng gần chuôi
+  g.fillStyle = 'rgba(255,255,255,.9)';
+  g.beginPath();
+  g.ellipse(150, 120, 60, 16, -0.15, 0, Math.PI * 2);
+  g.fill();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(1, 3);
   return t;
 }
 function makeKnife() {
+  // Dao bếp: lưỡi rộng, sống thẳng, lưỡi cong lên tới mũi; chuôi đen có khấc tay
   const g = new THREE.Group();
-  const L = 12.2, HB = 1.9;
+  const L = 12.2, HB = 2.2;
   const sh = new THREE.Shape();
   sh.moveTo(0, 0);
-  sh.lineTo(L - 2.2, 0);
-  sh.quadraticCurveTo(L - 0.4, 0.1, L, HB * 0.95);
+  sh.lineTo(L * 0.5, 0);
+  sh.bezierCurveTo(L * 0.8, 0.04, L * 0.97, HB * 0.5, L, HB);
   sh.lineTo(0, HB);
   sh.lineTo(0, 0);
   const bladeGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 });
   bladeGeo.translate(0, 0, -0.04);
-  const blade = new THREE.Mesh(bladeGeo, new THREE.MeshPhongMaterial({ color: 0xe9eef2, specular: 0xffffff, shininess: 90 }));
+  const tex = bladeTexture();
+  tex.repeat.set(1 / L, 1 / HB);
+  const blade = new THREE.Mesh(bladeGeo, new THREE.MeshPhongMaterial({ map: tex, specular: 0x888888, shininess: 60 }));
   blade.castShadow = true;
   g.add(blade);
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.35, 24), new THREE.MeshPhongMaterial({ color: 0xf0b429, shininess: 80 }));
-  ring.rotation.z = Math.PI / 2;
-  ring.position.set(-0.17, HB * 0.55, 0);
-  g.add(ring);
-  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 3.4, 6, 16), new THREE.MeshPhongMaterial({ map: candyTexture(), shininess: 70 }));
-  handle.rotation.z = Math.PI / 2;
-  handle.position.set(-2.2, HB * 0.55, 0);
+  const edgeLines = new THREE.LineSegments(new THREE.EdgesGeometry(bladeGeo, 40), new THREE.LineBasicMaterial({ color: 0x111111 }));
+  g.add(edgeLines);
+
+  // phần nối (bolster)
+  const bolster = new THREE.Mesh(new RoundedBoxGeometry(0.4, HB * 0.62, 0.3, 2, 0.06), new THREE.MeshPhongMaterial({ color: 0x9aa2a9, shininess: 70 }));
+  bolster.position.set(-0.18, HB * 0.69, 0);
+  g.add(bolster);
+
+  // chuôi đen có khấc tay
+  const hs = new THREE.Shape();
+  hs.moveTo(-0.35, HB + 0.02);
+  hs.bezierCurveTo(-1.8, HB + 0.12, -3.4, HB + 0.15, -4.25, HB - 0.05);
+  hs.quadraticCurveTo(-4.65, HB - 0.6, -4.15, HB - 1.2);
+  hs.quadraticCurveTo(-3.75, HB - 1.45, -3.4, HB - 1.1);
+  hs.quadraticCurveTo(-3.05, HB - 1.4, -2.7, HB - 1.05);
+  hs.quadraticCurveTo(-2.35, HB - 1.35, -2.0, HB - 1.0);
+  hs.quadraticCurveTo(-1.2, HB - 1.1, -0.35, HB - 0.75);
+  hs.lineTo(-0.35, HB + 0.02);
+  const handleGeo = new THREE.ExtrudeGeometry(hs, { depth: 0.36, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.1, bevelSegments: 4, curveSegments: 16 });
+  handleGeo.translate(0, 0, -0.18);
+  const handle = new THREE.Mesh(handleGeo, new THREE.MeshPhongMaterial({ color: 0x151515, specular: 0x555555, shininess: 50 }));
   handle.castShadow = true;
   g.add(handle);
-  const cap = ring.clone();
-  cap.scale.set(0.8, 0.6, 0.8);
-  cap.position.set(-4.3, HB * 0.55, 0);
-  g.add(cap);
   scene.add(g);
   return g;
 }
 const knife = makeKnife();
-const knifeState = { x: 7.8, y: 0.0, z: 6.5, rot: Math.PI / 2, tx: 7.8, ty: 0.0, tz: 6.5, trot: Math.PI / 2 };
+const knifeState = { x: -4.4, y: 0.0, z: 6.4, rot: 0, sc: 0.72, tx: -4.4, ty: 0.0, tz: 6.4, trot: 0, tsc: 0.72 };
 function knifeRest() {
-  Object.assign(knifeState, { tx: block.mesh ? block.halfSize('x') + 1.6 : 7.8, ty: 0, tz: 3.6, trot: Math.PI / 2 });
+  // nằm ở mép trước thớt, quay mặt lưỡi về phía người xem
+  Object.assign(knifeState, { tx: -4.4, ty: 0, tz: block.mesh ? block.halfSize('z') + 1.1 : 6.4, trot: 0, tsc: 0.72 });
 }
 function updateKnife(dt, fast) {
   const k = 1 - Math.exp(-dt * (fast ? 40 : 10));
-  for (const a of ['x', 'y', 'z', 'rot']) {
+  for (const a of ['x', 'y', 'z', 'rot', 'sc']) {
     const t = knifeState['t' + a];
     knifeState[a] += (t - knifeState[a]) * (a === 'y' ? 1 - Math.exp(-dt * 60) : k);
   }
   knife.position.set(knifeState.x, knifeState.y, knifeState.z);
   knife.rotation.y = knifeState.rot;
+  knife.scale.setScalar(knifeState.sc);
 }
 
 // ---------------- Ảnh ----------------
@@ -602,6 +623,71 @@ function drawConfetti(dt) {
   drawBurst(fx, dt);
 }
 
+// ---------------- Giá treo avatar trên dây đèn ----------------
+const SHELF_X = [72, 186, 894, 1008];
+const SHELF_SIZE = 4;
+const shelf = []; // phần tử DOM, mới nhất ở đầu
+function slotPos(i) {
+  const x = SHELF_X[i];
+  return { x, y: topWireY(x) };
+}
+function placeFrames() {
+  shelf.forEach((el, i) => {
+    const p = slotPos(i);
+    el.style.left = p.x + 'px';
+    el.style.top = p.y + 'px';
+  });
+}
+function blockScreenRect() {
+  const hx = block.halfSize('x'), hz = block.halfSize('z');
+  const g = block.group.position;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const v = new THREE.Vector3(g.x + sx * hx, g.y + BH, g.z + sz * hz).project(camera);
+    const px = ((v.x + 1) / 2) * W, py = ((1 - v.y) / 2) * H;
+    x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+  }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+function hangOnShelf(turn, px) {
+  if (!turn || !px) return;
+  const N = turn.resolution;
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px), N, N), 0, 0);
+  const url = c.toDataURL();
+
+  const el = document.createElement('div');
+  el.className = 'frame hidden';
+  el.style.animationDelay = (-Math.random() * 3).toFixed(2) + 's';
+  el.innerHTML = `<div class="fr"><img src="${url}" alt=""></div><div class="clip"></div>`;
+  $('shelf').appendChild(el);
+  shelf.unshift(el);
+  while (shelf.length > SHELF_SIZE) {
+    const old = shelf.pop();
+    old.classList.add('drop');
+    setTimeout(() => old.remove(), 900);
+  }
+  // đặt khung mới ngay vị trí đích (ẩn), các khung cũ trượt sang
+  const p0 = slotPos(0);
+  el.style.left = p0.x + 'px';
+  el.style.top = p0.y + 'px';
+  requestAnimationFrame(placeFrames);
+
+  // ảnh bay từ thớt lên giá
+  const r = blockScreenRect();
+  const fly = document.createElement('img');
+  fly.className = 'flyer';
+  fly.src = url;
+  Object.assign(fly.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+  stage.appendChild(fly);
+  const IMG = 92, TOPPAD = 22; // khớp với CSS .frame
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    Object.assign(fly.style, { left: p0.x - IMG / 2 + 'px', top: p0.y + TOPPAD + 'px', width: IMG + 'px', height: IMG + 'px', transform: 'rotate(-8deg)' });
+  }));
+  setTimeout(() => { el.classList.remove('hidden'); fly.remove(); }, 950);
+}
+
 // ---------------- Hàng chờ & lượt chơi ----------------
 let queue = [];
 try { queue = JSON.parse(localStorage.getItem('aiday-queue') || '[]'); } catch {}
@@ -640,6 +726,7 @@ async function nextTurn() {
   try { px = await pixelsForTurn(turn); } catch { px = toPixels(fallbackArt(turn.nickname), turn.resolution); }
   if (game.turn !== turn) return;
   block.setup(turn.resolution, px);
+  game.px = px;
   game.seq = cutSequence(turn.resolution);
   game.applied = 0;
   block.group.position.set(0, 12, 0);
@@ -698,6 +785,7 @@ function step(dt) {
       const c = game.seq[ki];
       const dip = Math.sin(Math.PI * Math.min(1, ph));
       knifeState.ty = BH + 1.6 - (BH + 1.55) * dip;
+      knifeState.tsc = 1;
       if (c.axis === 'x') {
         knifeState.tx = block.lineCoord('x', c.pos);
         knifeState.tz = block.halfSize('z') + 0.9;
@@ -713,6 +801,7 @@ function step(dt) {
       g.position.y = Math.sin(Math.min(1, t / 0.4) * Math.PI) * 0.6;
       if (t >= settings.revealSeconds) {
         hideThanks();
+        hangOnShelf(game.turn, game.px);
         setState('outro');
       }
       break;
