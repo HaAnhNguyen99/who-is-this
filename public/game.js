@@ -523,12 +523,28 @@ async function pixelsForTurn(turn) {
 }
 
 // ---------------- Giao diện ----------------
-const fmt = (n) => n.toLocaleString('vi-VN');
+// ---------------- Ngôn ngữ màn hình game (Cài đặt → Ngôn ngữ) ----------------
+const STR = {
+  vi: {
+    title: 'ĐÂY LÀ AI?', play: 'TẶNG QUÀ ĐỂ CHƠI', idle: 'Tặng quà để lộ<br>ảnh của bạn!',
+    cuts: (n) => `${n} LÁT CẮT`, pixels: (n) => `${n} PIXEL`, next: 'TIẾP',
+    coins: (n) => `${n} xu`, sent: (g) => `đã tặng ${g}`, thanks: (g) => `CẢM ƠN BẠN ĐÃ TẶNG ${g}!`,
+    music: '🔇 Bấm vào màn hình để bật nhạc', locale: 'vi-VN',
+  },
+  en: {
+    title: 'WHO IS THIS?', play: 'SEND A GIFT TO PLAY', idle: 'Send a gift to reveal<br>your photo!',
+    cuts: (n, k) => `${n} ${k === 1 ? 'CUT' : 'CUTS'}`, pixels: (n, k) => `${n} ${k === 1 ? 'PIXEL' : 'PIXELS'}`, next: 'NEXT',
+    coins: (n, k) => `${n} ${k === 1 ? 'coin' : 'coins'}`, sent: (g) => `sent ${g}`, thanks: (g) => `THANK YOU FOR THE ${g}!`,
+    music: '🔇 Click the screen to turn on music', locale: 'en-US',
+  },
+};
+const L = () => STR[settings.language] || STR.vi;
+const fmt = (n) => n.toLocaleString(L().locale);
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 // tên quà hiển thị (tiếng Việt); giftName/name giữ tên TikTok để khớp quà
-const giftLabel = (t) => t.displayName || t.giftName || t.name || '';
+const giftLabel = (t) => (settings.language === 'en' ? '' : t.displayName) || t.giftName || t.name || '';
 function giftIconUrl(turnOrGift) {
   const name = (turnOrGift.giftName || turnOrGift.name || '').toLowerCase();
   return turnOrGift.giftIcon || settings.giftIcons?.[name] || '';
@@ -550,7 +566,7 @@ function renderGiftPanel() {
     <div class="gcard snowcap">
       <div class="gic">${giftIconHtml(g)}<span class="hat">${HAT_SVG}</span></div>
       <div class="gn">${escapeHtml(giftLabel(g))}</div>
-      <div class="gc">${fmt(g.coins)} xu</div>
+      <div class="gc">${L().coins(fmt(g.coins), g.coins)}</div>
       <div class="gr">${g.resolution}×${g.resolution}</div>
     </div>`).join('');
 }
@@ -559,16 +575,28 @@ function renderQueue() {
   const q = $('queue');
   if (!queue.length) { q.innerHTML = ''; return; }
   const show = queue.slice(0, 3);
-  q.innerHTML = `<span class="lbl outline">TIẾP</span>` +
+  q.innerHTML = `<span class="lbl outline">${L().next}</span>` +
     show.map((t) => `<div class="chip">${avatarHtml(t)}<span class="nm">${escapeHtml(t.nickname)}</span>${giftIconHtml(t, 'gi')}</div>`).join('') +
     (queue.length > 3 ? `<div class="chip more">+${queue.length - 3}</div>` : '');
 }
 
 function setPill(turn) {
   if (!turn) {
-    $('pill').innerHTML = `<span class="em">🎁</span><span>TẶNG QUÀ ĐỂ CHƠI</span>`;
+    $('pill').innerHTML = `<span class="em">🎁</span><span>${L().play}</span>`;
   } else {
     $('pill').innerHTML = `${giftIconHtml(turn, 'em')}<span>${escapeHtml(giftLabel(turn).toUpperCase())} · ${turn.resolution}×${turn.resolution}</span>`;
+  }
+}
+function applyLanguage() {
+  const s = L();
+  document.documentElement.lang = settings.language === 'en' ? 'en' : 'vi';
+  document.title = s.title + ' – LIVE';
+  $('title').textContent = s.title;
+  $('idleHint').innerHTML = s.idle;
+  $('musicHint').textContent = s.music;
+  if (block.mesh) {
+    setPill(game.turn);
+    setCounter(game.state === 'idle');
   }
 }
 function setCounter(idle) {
@@ -576,15 +604,15 @@ function setCounter(idle) {
   $('cuts').style.display = idle ? 'none' : '';
   $('pixels').style.display = idle ? 'none' : '';
   if (!idle) {
-    goldText($('cuts'), `${fmt(block.cutCount)} LÁT CẮT`);
-    goldText($('pixels'), `${fmt(block.pixelCount())} PIXEL`);
+    goldText($('cuts'), L().cuts(fmt(block.cutCount), block.cutCount));
+    goldText($('pixels'), L().pixels(fmt(block.pixelCount()), block.pixelCount()));
   }
 }
 
 function addNote(turn) {
   const el = document.createElement('div');
   el.className = 'note';
-  el.innerHTML = `${avatarHtml(turn)}<b>${escapeHtml(turn.nickname)}</b><span>đã tặng ${escapeHtml(giftLabel(turn))}${turn.count > 1 ? ' x' + turn.count : ''}!</span>`;
+  el.innerHTML = `${avatarHtml(turn)}<b>${escapeHtml(turn.nickname)}</b><span>${L().sent(escapeHtml(giftLabel(turn)) + (turn.count > 1 ? ' x' + turn.count : ''))}!</span>`;
   const notes = $('notes');
   notes.prepend(el);
   while (notes.children.length > 3) notes.lastChild.remove();
@@ -594,7 +622,7 @@ function addNote(turn) {
 function showThanks(turn) {
   $('thAva').innerHTML = avatarHtml(turn) + `<span class="hat">${HAT_SVG}</span>`;
   $('thName').textContent = '@' + (turn.uniqueId || turn.nickname);
-  $('thText').innerHTML = `CẢM ƠN BẠN ĐÃ TẶNG ${escapeHtml(giftLabel(turn).toUpperCase())}! ${giftIconHtml(turn)}`;
+  $('thText').innerHTML = `${L().thanks(escapeHtml(giftLabel(turn).toUpperCase()))} ${giftIconHtml(turn)}`;
   $('thanks').classList.add('show');
   $('title').style.opacity = 0;
 }
@@ -872,6 +900,7 @@ function connectWs() {
     const msg = JSON.parse(e.data);
     if (msg.type === 'settings') {
       settings = msg.settings;
+      applyLanguage();
       renderGiftPanel();
       renderQueue();
       applyMusic();

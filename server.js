@@ -17,6 +17,7 @@ fs.mkdirSync(MUSIC_DIR, { recursive: true });
 const DEFAULT_SETTINGS = {
   username: '',
   apiKey: '',
+  language: 'vi',
   cutSeconds: 8,
   revealSeconds: 3,
   otherGifts: { enabled: false, resolution: 16 },
@@ -63,6 +64,7 @@ function sanitizeSettings(s) {
   return {
     username: String(s.username ?? '').trim().replace(/^@/, '').slice(0, 64),
     apiKey: String(s.apiKey ?? '').trim().slice(0, 200),
+    language: s.language === 'en' ? 'en' : 'vi',
     cutSeconds: clampNum(s.cutSeconds, 2, 60, d.cutSeconds),
     revealSeconds: clampNum(s.revealSeconds, 1, 30, d.revealSeconds),
     otherGifts: {
