@@ -2,6 +2,10 @@
 
 Giao diện Giáng sinh: tuyết rơi, cành thông, đèn nháy, quả châu, kẹo gậy, mũ Noel trên icon quà và avatar trong khung cảm ơn, pháo tuyết + sao khi lộ hết ảnh. Phần trang trí nằm trong `public/christmas.js`.
 
+Đồ trang trí 3D (vòng tầm gửi, quả cầu, chú lùn ôm kẹo gậy, tuần lộc) là các model trong `public/models/`, vị trí chỉnh trong `public/decor3d.js`. Model rất nặng nên mỗi model chỉ được dựng hình một lần lúc mở game (mất vài giây), sau đó không tốn sức xử lý khi live.
+
+Tiếng dao cắt "cộc cộc" được tạo bằng code; bật/tắt và chỉnh âm lượng ở mục 4 trang Cài đặt.
+
 Mỗi lượt cắt xong, ảnh pixel của người tặng bay lên và được kẹp vào dây đèn phía trên (tối đa 4 khung, ảnh mới nhất được giữ, ảnh cũ nhất rơi xuống).
 
 Người xem tặng quà, ảnh đại diện của họ hiện lên thành một khối pixel trên thớt. Con dao cắt dần từng lát cho tới khi lộ hết ảnh. Quà càng to thì ảnh càng nét.

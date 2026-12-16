@@ -100,7 +100,7 @@
   </section>
 
   <section>
-    <h2>4. Nhạc nền</h2>
+    <h2>4. Nhạc nền và tiếng dao</h2>
     <div class="row">
       <label class="row" style="gap:6px"><input type="checkbox" id="musicEnabled"> Bật nhạc nền</label>
       <select id="musicFile" style="min-width:260px"></select>
@@ -115,6 +115,11 @@
       <span id="upState" class="hint" style="margin:0"></span>
     </div>
     <p class="hint">Nhạc phát trên màn hình game và lặp lại liên tục. Hãy dùng nhạc bạn có quyền sử dụng để tránh bị TikTok tắt tiếng.</p>
+    <div class="row" style="margin-top:16px">
+      <label class="row" style="gap:6px"><input type="checkbox" id="sfxEnabled"> Tiếng dao cắt (cộc cộc)</label>
+      <label class="row" style="gap:8px">Âm lượng <input type="range" id="sfxVolume" min="0" max="1" step="0.01"> <span id="sfxText"></span></label>
+      <button id="btnSfx">▶ Nghe thử</button>
+    </div>
     <audio id="preview"></audio>
   </section>
 
@@ -171,6 +176,9 @@ function render() {
   $('musicEnabled').checked = S.music.enabled;
   $('volume').value = S.music.volume;
   $('volText').textContent = Math.round(S.music.volume * 100) + '%';
+  $('sfxEnabled').checked = S.sfx.enabled;
+  $('sfxVolume').value = S.sfx.volume;
+  $('sfxText').textContent = Math.round(S.sfx.volume * 100) + '%';
   renderTestGifts();
 }
 function renderTestGifts() {
@@ -204,6 +212,8 @@ function collect() {
   S.revealSeconds = Number($('revealSeconds').value) || 3;
   S.music = { enabled: $('musicEnabled').checked, file: $('musicFile').value, volume: Number($('volume').value) };
   $('volText').textContent = Math.round(S.music.volume * 100) + '%';
+  S.sfx = { enabled: $('sfxEnabled').checked, volume: Number($('sfxVolume').value) };
+  $('sfxText').textContent = Math.round(S.sfx.volume * 100) + '%';
 }
 
 let saveTimer;
@@ -260,6 +270,11 @@ $('btnPreview').onclick = () => {
   a.volume = Number($('volume').value);
   a.play();
   $('btnPreview').textContent = '⏸ Dừng';
+};
+$('btnSfx').onclick = async () => {
+  const { playChop } = await import('/sfx.js');
+  const v = Number($('sfxVolume').value);
+  [0, 140, 280, 420].forEach((ms) => setTimeout(() => playChop(v, true), ms));
 };
 $('preview').onended = () => { $('btnPreview').textContent = '▶ Nghe thử'; };
 $('volume').addEventListener('input', () => { $('preview').volume = Number($('volume').value); });

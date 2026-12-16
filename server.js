@@ -27,6 +27,7 @@ const DEFAULT_SETTINGS = {
     { name: 'Hand Heart', displayName: 'Tim bằng tay', emoji: '🫶', coins: 100, resolution: 128, enabled: true },
   ],
   music: { enabled: true, file: '', volume: 0.4 },
+  sfx: { enabled: true, volume: 0.6 },
 };
 
 // Tên tiếng Việt mặc định cho các quà phổ biến (dùng khi chưa đặt tên hiển thị)
@@ -80,6 +81,10 @@ function sanitizeSettings(s) {
       enabled: s.music?.enabled !== false,
       file: String(s.music?.file ?? '').replace(/[\\/]/g, ''),
       volume: clampNum(s.music?.volume, 0, 1, d.music.volume),
+    },
+    sfx: {
+      enabled: s.sfx?.enabled !== false,
+      volume: clampNum(s.sfx?.volume, 0, 1, d.sfx.volume),
     },
   };
 }

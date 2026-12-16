@@ -19,6 +19,14 @@
   }
   #deco, #gl, #fx { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
   #deco { z-index: 0; }
+  #deco3d { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .d3 { position: absolute; filter: drop-shadow(0 8px 10px rgba(0,0,0,.35)); }
+  .d3.swing { transform-origin: 50% 8%; animation: d3swing 4s ease-in-out infinite alternate; }
+  .d3.bob { animation: d3bob 3s ease-in-out infinite alternate; }
+  .d3.sway { transform-origin: 50% 95%; animation: d3sway 3.5s ease-in-out infinite alternate; }
+  @keyframes d3swing { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+  @keyframes d3bob { from { transform: translateY(-6px) rotate(-2deg); } to { transform: translateY(6px) rotate(2deg); } }
+  @keyframes d3sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
   #gl { z-index: 1; }
   #lights, #sparkles { position: absolute; inset: 0; pointer-events: none; }
   #lights { z-index: 2; }
@@ -209,6 +217,7 @@
 <body>
 <div id="stage">
   <canvas id="deco" width="1080" height="1920"></canvas>
+  <div id="deco3d"></div>
   <canvas id="gl"></canvas>
   <div id="lights"></div>
   <div id="sparkles"></div>

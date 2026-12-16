@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { playChop } from './sfx.js';
+import { setupDecor3D } from './decor3d.js';
 import { setupDecor, drawSnowfall, burstXmas, drawBurst, HAT_SVG, goldText, topWireY } from './christmas.js';
 
 const W = 1080, H = 1920;
@@ -626,7 +628,8 @@ function drawConfetti(dt) {
 }
 
 // ---------------- Giá treo avatar trên dây đèn ----------------
-const SHELF_X = [72, 186, 894, 1008];
+// 2 khung sát chữ tiêu đề, 2 khung ở mép vòng tầm gửi (chừa chú lùn ở giữa vòng)
+const SHELF_X = [272, 808, 175, 905];
 const SHELF_SIZE = 4;
 const shelf = []; // phần tử DOM, mới nhất ở đầu
 function slotPos(i) {
@@ -773,6 +776,7 @@ function step(dt) {
       while (game.applied < done) {
         const c = game.seq[game.applied++];
         block.addCut(c.axis, c.pos, c.level, clock);
+        if (settings.sfx?.enabled !== false) playChop(settings.sfx?.volume ?? 0.6);
       }
       setCounter(false);
       if (total === 0 || kf >= total) {
@@ -889,6 +893,7 @@ if (params.get('demo')) {
 }
 
 setupDecor();
+setupDecor3D($('deco3d'));
 renderQueue();
 showIdle().then(() => {
   if (queue.length) setState('outro');

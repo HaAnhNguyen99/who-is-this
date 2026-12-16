@@ -89,57 +89,6 @@ function holly(g, x, y, ang) {
   berries(g, x, y, 3);
 }
 
-function bauble(g, x, y, r, stringTop) {
-  g.strokeStyle = 'rgba(255,230,160,.8)';
-  g.lineWidth = 2;
-  g.beginPath();
-  g.moveTo(x, stringTop);
-  g.lineTo(x, y - r);
-  g.stroke();
-  g.fillStyle = '#b8860b';
-  g.fillRect(x - r * 0.28, y - r - r * 0.25, r * 0.56, r * 0.3);
-  const gr = g.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.05, x, y, r);
-  gr.addColorStop(0, '#fff6c8');
-  gr.addColorStop(0.35, '#f2c14e');
-  gr.addColorStop(0.8, '#c08616');
-  gr.addColorStop(1, '#7a5208');
-  g.fillStyle = gr;
-  g.beginPath();
-  g.arc(x, y, r, 0, Math.PI * 2);
-  g.fill();
-  // hoa văn bông tuyết mờ
-  g.strokeStyle = 'rgba(255,255,255,.45)';
-  g.lineWidth = 2;
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
-    g.beginPath();
-    g.moveTo(x, y + r * 0.1);
-    g.lineTo(x + Math.cos(a) * r * 0.42, y + r * 0.1 + Math.sin(a) * r * 0.42);
-    g.stroke();
-  }
-}
-
-function candyCane(g, x, y, len, ang) {
-  g.save();
-  g.translate(x, y);
-  g.rotate(ang);
-  const path = new Path2D();
-  path.moveTo(0, len);
-  path.lineTo(0, 0);
-  path.arc(-34, 0, 34, 0, Math.PI, true);
-  g.lineCap = 'round';
-  g.lineWidth = 26;
-  g.strokeStyle = '#fbf4ee';
-  g.stroke(path);
-  g.setLineDash([16, 16]);
-  g.lineCap = 'butt';
-  g.strokeStyle = '#d8162a';
-  g.lineWidth = 22;
-  g.stroke(path);
-  g.setLineDash([]);
-  g.restore();
-}
-
 function snowflakeGlyph(g, x, y, r, alpha) {
   g.save();
   g.translate(x, y);
@@ -175,25 +124,13 @@ function drawDecorCanvas(cv) {
   // bông tuyết mờ trên nền
   for (let i = 0; i < 26; i++) snowflakeGlyph(g, rnd(20, 1060), rnd(260, 1700), rnd(10, 22), rnd(0.12, 0.3));
 
-  // cành thông 4 góc
+  // cành thông 2 góc dưới (2 góc trên là vòng tầm gửi 3D, xem decor3d.js)
   const corner = (x, y, angs) => angs.forEach((a) => needleBranch(g, x, y, a, rnd(230, 300), 2));
-  corner(-30, -30, [0.15, 0.55, 1.0, 1.35]);
-  corner(1110, -30, [Math.PI - 0.15, Math.PI - 0.55, Math.PI - 1.0, Math.PI - 1.35]);
   corner(-30, 1950, [-0.15, -0.5, -0.95, -1.3]);
   corner(1110, 1950, [-Math.PI + 0.15, -Math.PI + 0.5, -Math.PI + 0.95, -Math.PI + 1.3]);
 
-  // ô rô
-  holly(g, 150, 60, 0.4);
-  holly(g, 960, 110, 2.6);
+  // ô rô góc dưới trái (góc dưới phải là tuần lộc 3D)
   holly(g, 110, 1840, -0.5);
-  holly(g, 980, 1800, -2.4);
-
-  // quả châu, kẹo gậy
-  bauble(g, 52, 420, 50, 140);
-  bauble(g, 1050, 340, 40, 120);
-  bauble(g, 30, 1640, 46, 1500);
-  bauble(g, 1062, 1110, 38, 960);
-  candyCane(g, 30, 830, 260, 0.18);
 
   // dây đèn
   g.strokeStyle = '#1d2b1f';
