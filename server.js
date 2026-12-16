@@ -5,7 +5,8 @@ const fs = require('fs');
 const http = require('http');
 const express = require('express');
 const { WebSocketServer } = require('ws');
-const { TikTokLiveConnection, WebcastEvent, ControlEvent } = require('tiktok-live-connector');
+const { TikTokLiveConnection, WebcastEvent, ControlEvent, getRandomPresets } = require('tiktok-live-connector');
+const GIFT_CATALOG = require('./gift-catalog.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.join(__dirname, 'data');
@@ -17,16 +18,45 @@ fs.mkdirSync(MUSIC_DIR, { recursive: true });
 const DEFAULT_SETTINGS = {
   username: '',
   apiKey: '',
+  language: 'vi',
   cutSeconds: 8,
   revealSeconds: 3,
   otherGifts: { enabled: false, resolution: 16 },
+  // Quà không có trong bảng quà: chọn độ nét theo số xu
+  priceTiers: {
+    enabled: true,
+    tiers: [
+      { label: 'Tiền lẻ & bình dân', min: 5, max: 99, resolution: 64 },
+      { label: 'Tiêu chuẩn', min: 100, max: 199, resolution: 96 },
+      { label: 'Cao cấp', min: 200, max: 299, resolution: 128 },
+      { label: 'VIP & đặc biệt', min: 300, max: 1000000, resolution: 160 },
+    ],
+  },
   gifts: [
-    { name: 'Rose', emoji: '🌹', coins: 1, resolution: 32, enabled: true },
-    { name: 'Finger Heart', emoji: '🫰', coins: 5, resolution: 64, enabled: true },
-    { name: 'Doughnut', emoji: '🍩', coins: 30, resolution: 96, enabled: true },
-    { name: 'Hand Heart', emoji: '🫶', coins: 100, resolution: 128, enabled: true },
+    { name: 'Rose', displayName: 'Hoa hồng', emoji: '🌹', coins: 1, resolution: 32, enabled: true },
+    { name: 'Finger Heart', displayName: 'Bắn tim', emoji: '🫰', coins: 5, resolution: 64, enabled: true },
+    { name: 'Doughnut', displayName: 'Bánh donut', emoji: '🍩', coins: 30, resolution: 96, enabled: true },
+    { name: 'Hand Heart', displayName: 'Tim bằng tay', emoji: '🫶', coins: 100, resolution: 128, enabled: true },
   ],
   music: { enabled: true, file: '', volume: 0.4 },
+  sfx: { enabled: true, volume: 0.6 },
+};
+
+// Tên tiếng Việt mặc định cho các quà phổ biến (dùng khi chưa đặt tên hiển thị)
+const VI_NAMES = {
+  'rose': 'Hoa hồng',
+  'finger heart': 'Bắn tim',
+  'doughnut': 'Bánh donut',
+  'hand heart': 'Tim bằng tay',
+  'tiktok': 'TikTok',
+  'heart me': 'Thả tim',
+  'perfume': 'Nước hoa',
+  'ice cream cone': 'Kem ốc quế',
+  'cap': 'Mũ lưỡi trai',
+  'sunglasses': 'Kính râm',
+  'galaxy': 'Dải ngân hà',
+  'lion': 'Sư tử',
+  'universe': 'Vũ trụ',
 };
 
 function clampInt(v, min, max, def) {
@@ -45,14 +75,23 @@ function sanitizeSettings(s) {
   return {
     username: String(s.username ?? '').trim().replace(/^@/, '').slice(0, 64),
     apiKey: String(s.apiKey ?? '').trim().slice(0, 200),
+    language: s.language === 'en' ? 'en' : 'vi',
     cutSeconds: clampNum(s.cutSeconds, 2, 60, d.cutSeconds),
     revealSeconds: clampNum(s.revealSeconds, 1, 30, d.revealSeconds),
     otherGifts: {
       enabled: !!s.otherGifts?.enabled,
       resolution: clampInt(s.otherGifts?.resolution, 4, 160, d.otherGifts.resolution),
     },
+    priceTiers: {
+      enabled: s.priceTiers?.enabled !== false,
+      tiers: d.priceTiers.tiers.map((t, i) => ({
+        ...t,
+        resolution: clampInt(s.priceTiers?.tiers?.[i]?.resolution, 4, 160, t.resolution),
+      })),
+    },
     gifts: gifts.slice(0, 30).map((g) => ({
       name: String(g?.name ?? '').trim().slice(0, 60),
+      displayName: String(g?.displayName ?? VI_NAMES[String(g?.name ?? '').trim().toLowerCase()] ?? '').trim().slice(0, 60),
       emoji: String(g?.emoji ?? '🎁').slice(0, 8),
       coins: clampInt(g?.coins, 0, 1000000, 1),
       resolution: clampInt(g?.resolution, 4, 160, 32),
@@ -62,6 +101,10 @@ function sanitizeSettings(s) {
       enabled: s.music?.enabled !== false,
       file: String(s.music?.file ?? '').replace(/[\\/]/g, ''),
       volume: clampNum(s.music?.volume, 0, 1, d.music.volume),
+    },
+    sfx: {
+      enabled: s.sfx?.enabled !== false,
+      volume: clampNum(s.sfx?.volume, 0, 1, d.sfx.volume),
     },
   };
 }
@@ -90,6 +133,7 @@ app.use('/vendor/three-jsm', express.static(path.join(__dirname, 'node_modules/t
 app.use('/music', express.static(MUSIC_DIR));
 
 app.get('/api/settings', (req, res) => res.json(publicState()));
+app.get('/api/catalog', (req, res) => res.json(GIFT_CATALOG));
 app.post('/api/settings', (req, res) => {
   const prevUser = settings.username;
   const prevKey = settings.apiKey;
@@ -158,6 +202,7 @@ app.post('/api/test-gift', (req, res) => {
     avatar: '',
     giftName,
     giftIcon: '',
+    coins: Number(req.body?.coins) || 0,
     count: 1,
     test: true,
   });
@@ -188,21 +233,45 @@ wss.on('connection', (ws) => {
 });
 
 // ---------- Quà → lượt chơi ----------
+// so khớp tên không phân biệt hoa thường, dấu, khoảng trắng, dấu câu
+function norm(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd')
+    .toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+const CATALOG_BY_NAME = new Map(GIFT_CATALOG.map((c) => [norm(c.name), c]));
+
+// Quà trong bảng quà (khớp tên TikTok hoặc tên hiển thị, vì TikTok có thể gửi tên tiếng Việt)
 function findGiftConfig(name) {
-  const key = name.trim().toLowerCase();
-  return settings.gifts.find((g) => g.enabled && g.name.trim().toLowerCase() === key);
+  const key = norm(name);
+  return settings.gifts.find((g) => g.enabled && (norm(g.name) === key || (g.displayName && norm(g.displayName) === key)));
+}
+function tierFor(coins) {
+  if (!settings.priceTiers.enabled || !(coins > 0)) return null;
+  return settings.priceTiers.tiers.find((t) => coins >= t.min && coins <= t.max) || null;
 }
 
 function handleGift(g) {
   const cfg = findGiftConfig(g.giftName);
+  const cat = CATALOG_BY_NAME.get(norm(g.giftName));
+  const coins = g.coins || cat?.coins || 0;
   let resolution = null;
-  if (cfg) resolution = cfg.resolution;
-  else if (settings.otherGifts.enabled) resolution = settings.otherGifts.resolution;
+  let displayName = '';
+  if (cfg) {
+    resolution = cfg.resolution;
+    displayName = cfg.displayName || cfg.name;
+  } else {
+    const tier = tierFor(coins);
+    if (tier) resolution = tier.resolution;
+    else if (settings.otherGifts.enabled) resolution = settings.otherGifts.resolution;
+    displayName = cat?.name || VI_NAMES[g.giftName.trim().toLowerCase()] || g.giftName;
+  }
 
   giftLog.unshift({
     time: Date.now(),
     nickname: g.nickname,
     giftName: g.giftName,
+    displayName: displayName !== g.giftName ? displayName : '',
+    coins,
     count: g.count,
     used: resolution !== null,
     test: !!g.test,
@@ -219,6 +288,7 @@ function handleGift(g) {
       nickname: g.nickname || g.uniqueId,
       avatar: g.avatar ? '/img?u=' + encodeURIComponent(g.avatar) : '',
       giftName: cfg ? cfg.name : g.giftName,
+      displayName,
       emoji: cfg ? cfg.emoji : '🎁',
       giftIcon: g.giftIcon ? '/img?u=' + encodeURIComponent(g.giftIcon) : '',
       count: g.count,
@@ -265,7 +335,10 @@ async function connectTikTok() {
   if (!settings.username) return setStatus('error', 'Chưa nhập tên TikTok (username)');
   setStatus('connecting', `Đang kết nối @${settings.username}…`);
 
-  const opts = { enableExtendedGiftInfo: true };
+  // Kết nối với ngôn ngữ tiếng Việt để TikTok gửi tên quà tiếng Việt (nếu TikTok hỗ trợ)
+  const presets = getRandomPresets();
+  presets.location = { lang_country: 'vi-VN', lang: 'vi', country: 'VN', tz_name: 'Asia/Ho_Chi_Minh' };
+  const opts = { enableExtendedGiftInfo: true, clientPresets: presets };
   if (settings.apiKey) opts.apiKey = settings.apiKey;
   const c = new TikTokLiveConnection(settings.username, opts);
   connection = c;
@@ -286,6 +359,7 @@ async function connectTikTok() {
         avatar: firstUrl(u.profilePictureLarge) || firstUrl(u.profilePictureMedium) || firstUrl(u.profilePicture),
         giftName,
         giftIcon: icon,
+        coins: d.diamondCount || data.extendedGiftInfo?.diamond_count || 0,
         count: data.repeatCount || 1,
       });
     } catch (e) {

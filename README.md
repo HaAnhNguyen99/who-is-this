@@ -2,6 +2,10 @@
 
 Giao diện Giáng sinh: tuyết rơi, cành thông, đèn nháy, quả châu, kẹo gậy, mũ Noel trên icon quà và avatar trong khung cảm ơn, pháo tuyết + sao khi lộ hết ảnh. Phần trang trí nằm trong `public/christmas.js`.
 
+Đồ trang trí 3D (vòng tầm gửi, quả cầu, chú lùn ôm kẹo gậy, tuần lộc) là các model trong `public/models/`, vị trí chỉnh trong `public/decor3d.js`. Model rất nặng nên mỗi model chỉ được dựng hình một lần lúc mở game (mất vài giây), sau đó không tốn sức xử lý khi live.
+
+Tiếng dao cắt "cộc cộc" được tạo bằng code; bật/tắt và chỉnh âm lượng ở mục 4 trang Cài đặt.
+
 Mỗi lượt cắt xong, ảnh pixel của người tặng bay lên và được kẹp vào dây đèn phía trên (tối đa 4 khung, ảnh mới nhất được giữ, ảnh cũ nhất rơi xuống).
 
 Người xem tặng quà, ảnh đại diện của họ hiện lên thành một khối pixel trên thớt. Con dao cắt dần từng lát cho tới khi lộ hết ảnh. Quà càng to thì ảnh càng nét.
@@ -23,7 +27,10 @@ Người xem tặng quà, ảnh đại diện của họ hiện lên thành mộ
 
 ## Trang Cài đặt (http://localhost:3000/settings.html)
 
+- **Ngôn ngữ màn hình game**: nút chuyển Tiếng Việt / English. Màn hình game đổi ngay; khi chọn English, tên quà hiện theo tên TikTok gốc.
+- **Tên hiển thị (tiếng Việt)**: tên quà hiện trên màn hình game (mặc định Rose → Hoa hồng, Finger Heart → Bắn tim, Doughnut → Bánh donut, Hand Heart → Tim bằng tay). Cột **Tên quà TikTok** giữ tên tiếng Anh để khớp với quà TikTok gửi về.
 - **Quà và độ phân giải**: bật hoặc tắt từng quà, đổi biểu tượng, số xu hiển thị và độ phân giải (số pixel mỗi cạnh, tối đa 160). Có thể thêm quà mới. Tên quà phải khớp với tên TikTok gửi về; xem mục **Quà vừa nhận** để chép đúng tên.
+- **Quà khác theo mức giá**: quà không có trong bảng quà vẫn được chơi, độ nét theo số xu: Tiền lẻ 5–99 xu (mặc định 64), Tiêu chuẩn 100–199 (96), Cao cấp 200–299 (128), VIP 300+ (160). Danh sách 95 quà tiếng Việt nằm trong `gift-catalog.js`; nếu tên quà TikTok gửi về trùng danh sách, màn hình game hiện tên tiếng Việt. Game kết nối TikTok bằng ngôn ngữ tiếng Việt để TikTok gửi tên quà tiếng Việt nếu hỗ trợ.
 - **Quà khác**: nếu bật, quà không có trong danh sách vẫn được chơi với độ phân giải bạn chọn.
 - **Thời gian**: số giây cắt cho mỗi lượt (như nhau cho mọi quà) và số giây giữ ảnh sau khi lộ hết.
 - **Nhạc nền**: tải file MP3 lên, chọn bài, chỉnh âm lượng, bật hoặc tắt.

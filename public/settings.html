@@ -47,6 +47,10 @@
   details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
   input[type=range] { width: 200px; accent-color: var(--brand); }
   .scroll { overflow-x: auto; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 10px 18px; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--brand); color: #fff; }
 </style>
 </head>
 <body>
@@ -73,21 +77,41 @@
   </section>
 
   <section>
+    <h2>Ngôn ngữ màn hình game</h2>
+    <div class="row">
+      <div class="seg" id="langSeg">
+        <button data-lang="vi">🇻🇳 Tiếng Việt</button>
+        <button data-lang="en">🇬🇧 English</button>
+      </div>
+    </div>
+    <p class="hint">Đổi chữ trên màn hình game (tiêu đề, số lát cắt, lời cảm ơn…). Khi chọn English, tên quà hiện theo tên TikTok gốc (Rose, Finger Heart…). Màn hình game đổi ngay, không cần tải lại.</p>
+  </section>
+
+  <section>
     <h2>2. Quà và độ phân giải</h2>
     <div class="scroll">
     <table>
-      <thead><tr><th>Bật</th><th>Biểu tượng</th><th>Tên quà (đúng tên trên TikTok)</th><th>Số xu (hiển thị)</th><th>Độ phân giải (pixel mỗi cạnh)</th><th></th><th></th></tr></thead>
+      <thead><tr><th>Bật</th><th>Biểu tượng</th><th>Tên hiển thị (tiếng Việt)</th><th>Tên quà TikTok (tiếng Anh, để khớp quà)</th><th>Số xu (hiển thị)</th><th>Độ phân giải (pixel mỗi cạnh)</th><th></th><th></th></tr></thead>
       <tbody id="gifts"></tbody>
     </table>
     </div>
     <div class="row" style="margin-top:10px">
       <button id="addGift">+ Thêm quà</button>
     </div>
-    <p class="hint">Độ phân giải càng cao thì ảnh càng nét. Ví dụ 32 nghĩa là ảnh 32×32 = 1.024 pixel. Tối đa 160. Tên quà phải khớp với tên TikTok gửi về (xem mục "Quà vừa nhận" bên dưới để chép đúng tên).</p>
+    <p class="hint">Độ phân giải càng cao thì ảnh càng nét. Ví dụ 32 nghĩa là ảnh 32×32 = 1.024 pixel. Tối đa 160. Tên hiển thị là tên tiếng Việt hiện trên màn hình game. Tên quà TikTok phải khớp với tên tiếng Anh TikTok gửi về (xem mục "Quà vừa nhận" bên dưới để chép đúng tên).</p>
     <div class="row" style="margin-top:12px">
       <label class="row" style="gap:6px"><input type="checkbox" id="otherEnabled"> Quà khác (không có trong danh sách) cũng được chơi, độ phân giải</label>
       <input type="number" id="otherRes" min="4" max="160" style="width:80px">
     </div>
+      <h3 style="font-size:15px;margin:22px 0 8px">Quà khác theo mức giá</h3>
+    <label class="row" style="gap:6px"><input type="checkbox" id="tiersEnabled"> Quà không có trong bảng trên vẫn được chơi, độ nét theo số xu của quà</label>
+    <div class="row" id="tiers" style="margin-top:10px"></div>
+    <p class="hint">Quà ở bảng trên được ưu tiên. Quà còn lại chọn độ nét theo mức giá TikTok gửi kèm. Quà dưới 5 xu không có trong bảng thì dùng mục "Quà khác" ở trên.</p>
+    <details style="margin-top:8px">
+      <summary id="catSummary">Danh sách quà tiếng Việt</summary>
+      <p class="hint">Nếu tên quà TikTok gửi về trùng với danh sách này, màn hình game hiện tên tiếng Việt tương ứng.</p>
+      <div id="catalog" class="log" style="max-height:320px;columns:2;column-gap:28px"></div>
+    </details>
   </section>
 
   <section>
@@ -100,7 +124,7 @@
   </section>
 
   <section>
-    <h2>4. Nhạc nền</h2>
+    <h2>4. Nhạc nền và tiếng dao</h2>
     <div class="row">
       <label class="row" style="gap:6px"><input type="checkbox" id="musicEnabled"> Bật nhạc nền</label>
       <select id="musicFile" style="min-width:260px"></select>
@@ -115,6 +139,11 @@
       <span id="upState" class="hint" style="margin:0"></span>
     </div>
     <p class="hint">Nhạc phát trên màn hình game và lặp lại liên tục. Hãy dùng nhạc bạn có quyền sử dụng để tránh bị TikTok tắt tiếng.</p>
+    <div class="row" style="margin-top:16px">
+      <label class="row" style="gap:6px"><input type="checkbox" id="sfxEnabled"> Tiếng dao cắt (cộc cộc)</label>
+      <label class="row" style="gap:8px">Âm lượng <input type="range" id="sfxVolume" min="0" max="1" step="0.01"> <span id="sfxText"></span></label>
+      <button id="btnSfx">▶ Nghe thử</button>
+    </div>
     <audio id="preview"></audio>
   </section>
 
@@ -151,6 +180,7 @@ function giftRow(g, i) {
   return `<tr data-i="${i}">
     <td class="c"><input type="checkbox" data-k="enabled" ${g.enabled ? 'checked' : ''}></td>
     <td class="emoji"><input type="text" data-k="emoji" value="${esc(g.emoji)}"></td>
+    <td><input type="text" data-k="displayName" value="${esc(g.displayName || '')}" placeholder="vd: Hoa hồng"></td>
     <td><input type="text" data-k="name" value="${esc(g.name)}" placeholder="vd: Rose"></td>
     <td><input type="number" data-k="coins" min="0" value="${g.coins}"></td>
     <td><input type="number" data-k="resolution" min="4" max="160" value="${g.resolution}" list="resList"></td>
@@ -162,18 +192,36 @@ function giftRow(g, i) {
 function render() {
   $('username').value = S.username;
   $('apiKey').value = S.apiKey || '';
+  renderLang();
   $('gifts').innerHTML = S.gifts.map(giftRow).join('');
   $('otherEnabled').checked = S.otherGifts.enabled;
   $('otherRes').value = S.otherGifts.resolution;
+  $('tiersEnabled').checked = S.priceTiers.enabled;
+  $('tiers').innerHTML = S.priceTiers.tiers.map((t, i) => `<label class="f">${esc(t.label)} (${t.min}${t.max >= 1000000 ? '+' : '–' + t.max} xu)
+      <input type="number" data-tier="${i}" min="4" max="160" value="${t.resolution}" list="resList" style="width:150px"></label>`).join('');
   $('cutSeconds').value = S.cutSeconds;
   $('revealSeconds').value = S.revealSeconds;
   $('musicEnabled').checked = S.music.enabled;
   $('volume').value = S.music.volume;
   $('volText').textContent = Math.round(S.music.volume * 100) + '%';
+  $('sfxEnabled').checked = S.sfx.enabled;
+  $('sfxVolume').value = S.sfx.volume;
+  $('sfxText').textContent = Math.round(S.sfx.volume * 100) + '%';
   renderTestGifts();
 }
+let CATALOG = [];
 function renderTestGifts() {
-  $('testGift').innerHTML = S.gifts.filter((g) => g.name).map((g) => `<option value="${esc(g.name)}">${esc(g.emoji)} ${esc(g.name)} (${g.resolution}×${g.resolution})</option>`).join('');
+  const keep = $('testGift').value;
+  $('testGift').innerHTML = '<optgroup label="Bảng quà">' +
+    S.gifts.filter((g) => g.name).map((g) => `<option value="${esc(g.name)}">${esc(g.emoji)} ${esc(g.displayName || g.name)} (${g.resolution}×${g.resolution})</option>`).join('') +
+    '</optgroup><optgroup label="Danh sách quà tiếng Việt">' +
+    CATALOG.map((c) => `<option value="${esc(c.name)}" data-coins="${c.coins}">${esc(c.name)} (${c.coins} xu)</option>`).join('') +
+    '</optgroup>';
+  if (keep) $('testGift').value = keep;
+}
+function renderCatalog() {
+  $('catSummary').textContent = `Danh sách quà tiếng Việt (${CATALOG.length} quà)`;
+  $('catalog').innerHTML = CATALOG.map((c) => `<div>${esc(c.name)} · <b>${c.coins} xu</b></div>`).join('');
 }
 
 async function loadMusicList(select) {
@@ -193,16 +241,34 @@ function collect() {
       enabled: v('enabled').checked,
       emoji: v('emoji').value,
       name: v('name').value.trim(),
+      displayName: v('displayName').value.trim(),
       coins: Number(v('coins').value) || 0,
       resolution: Number(v('resolution').value) || 32,
     };
   });
   S.otherGifts = { enabled: $('otherEnabled').checked, resolution: Number($('otherRes').value) || 16 };
+  S.priceTiers = {
+    enabled: $('tiersEnabled').checked,
+    tiers: S.priceTiers.tiers.map((t, i) => ({ ...t, resolution: Number($('tiers').querySelector(`[data-tier="${i}"]`).value) || t.resolution })),
+  };
   S.cutSeconds = Number($('cutSeconds').value) || 8;
   S.revealSeconds = Number($('revealSeconds').value) || 3;
   S.music = { enabled: $('musicEnabled').checked, file: $('musicFile').value, volume: Number($('volume').value) };
   $('volText').textContent = Math.round(S.music.volume * 100) + '%';
+  S.sfx = { enabled: $('sfxEnabled').checked, volume: Number($('sfxVolume').value) };
+  $('sfxText').textContent = Math.round(S.sfx.volume * 100) + '%';
 }
+
+function renderLang() {
+  for (const b of $('langSeg').querySelectorAll('button')) b.classList.toggle('on', b.dataset.lang === (S.language || 'vi'));
+}
+$('langSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  S.language = b.dataset.lang;
+  renderLang();
+  scheduleSave();
+});
 
 let saveTimer;
 function scheduleSave() {
@@ -231,19 +297,19 @@ $('gifts').addEventListener('click', (e) => {
 });
 $('addGift').onclick = () => {
   collect();
-  S.gifts.push({ enabled: true, emoji: '🎁', name: '', coins: 1, resolution: 32 });
+  S.gifts.push({ enabled: true, emoji: '🎁', name: '', displayName: '', coins: 1, resolution: 32 });
   $('gifts').innerHTML = S.gifts.map(giftRow).join('');
-  $('gifts').querySelector('tr:last-child [data-k="name"]').focus();
+  $('gifts').querySelector('tr:last-child [data-k="displayName"]').focus();
 };
 
 async function post(url, body) {
   return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
 }
-async function testGift(name) {
+async function testGift(name, coins = 0) {
   await save();
-  post('/api/test-gift', { giftName: name, nickname: $('testName').value.trim() || undefined });
+  post('/api/test-gift', { giftName: name, coins, nickname: $('testName').value.trim() || undefined });
 }
-$('btnTest').onclick = () => testGift($('testGift').value);
+$('btnTest').onclick = () => testGift($('testGift').value, Number($('testGift').selectedOptions[0]?.dataset.coins) || 0);
 $('btnSkip').onclick = () => post('/api/control', { action: 'skip' });
 $('btnClear').onclick = () => { if (confirm('Xoá toàn bộ hàng chờ?')) post('/api/control', { action: 'clear' }); };
 $('btnConnect').onclick = async () => { await save(); post('/api/connect'); };
@@ -258,6 +324,11 @@ $('btnPreview').onclick = () => {
   a.volume = Number($('volume').value);
   a.play();
   $('btnPreview').textContent = '⏸ Dừng';
+};
+$('btnSfx').onclick = async () => {
+  const { playChop } = await import('/sfx.js');
+  const v = Number($('sfxVolume').value);
+  [0, 140, 280, 420].forEach((ms) => setTimeout(() => playChop(v, true), ms));
 };
 $('preview').onended = () => { $('btnPreview').textContent = '▶ Nghe thử'; };
 $('volume').addEventListener('input', () => { $('preview').volume = Number($('volume').value); });
@@ -291,7 +362,7 @@ function renderLog(log) {
   $('log').innerHTML = log.map((g) => {
     const t = new Date(g.time).toLocaleTimeString('vi-VN');
     const tag = g.used ? '<span class="tag yes">vào hàng chờ</span>' : '<span class="tag no">không có trong danh sách</span>';
-    return `<div>${t} · <b>${esc(g.nickname)}</b> tặng <b>${esc(g.giftName)}</b>${g.count > 1 ? ' x' + g.count : ''}${g.test ? '<span class="tag">thử</span>' : ''}${tag}</div>`;
+    return `<div>${t} · <b>${esc(g.nickname)}</b> tặng <b>${esc(g.giftName)}</b>${g.displayName ? ' (' + esc(g.displayName) + ')' : ''}${g.coins ? ' · ' + g.coins + ' xu' : ''}${g.count > 1 ? ' x' + g.count : ''}${g.test ? '<span class="tag">thử</span>' : ''}${tag}</div>`;
   }).join('');
 }
 
@@ -308,7 +379,9 @@ function ws() {
 (async () => {
   const st = await (await fetch('/api/settings')).json();
   S = st.settings;
+  CATALOG = await (await fetch('/api/catalog')).json();
   render();
+  renderCatalog();
   await loadMusicList();
   setStatus(st.status);
   renderLog(st.giftLog);
